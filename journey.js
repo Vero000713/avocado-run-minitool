@@ -107,6 +107,7 @@ function actions(label, cb) {
 }
 function home() {
   page("home", '<button>\u9009\u5173</button><button class="scores">\u{1F3C6} \u6392\u884C\u699C</button>', "home");
+  panel.lastChild.hidden = rankDenied;
   panel.firstChild.onclick = () => atlas();
   panel.lastChild.onclick = () => rankings(true);
 }
@@ -115,6 +116,7 @@ function atlas(selected = unlocked(), from = selected) {
   if ([1, 3, 5].includes(limit)) comic((limit - 1) / 2);
   page("map", '<div class="land"><button class="ranking">\u{1F3C6} \u6392\u884C\u699C</button></div><div class="mapbar"><output></output></div>', "atlas");
   const land = panel.firstChild, out = panel.querySelector("output");
+  land.firstChild.hidden = rankDenied;
   land.firstChild.onclick = () => rankings(false);
   const back = document.createElement("button");
   back.className = "backhome";
@@ -159,9 +161,28 @@ function atlas(selected = unlocked(), from = selected) {
   });
 }
 function rankings(fromHome = false) {
-  page("rank", '<h1>\u7EC8\u6781\u8BD5\u70BC \xB7 \u672C\u673A\u699C</h1><div class="records">' + (profile.runs.map((r, i) => "<div><b>#" + (i + 1) + "</b><b>" + r.score + " \u5206</b></div>").join("") || "\u901A\u5173\u7B2C 12 \u5173\u540E\u8BB0\u5F55\u6210\u7EE9") + "</div><button>\u8FD4\u56DE\u5730\u56FE</button>");
-  panel.querySelector("button").textContent = fromHome ? "\u8FD4\u56DE\u9996\u9875" : "\u8FD4\u56DE\u5730\u56FE";
-  panel.querySelector("button").onclick = fromHome ? home : () => atlas();
+  const totals = rankTotals();
+  page("rank", '<h1>排行榜</h1><p>本机进度 · 已通关 ' + totals[0] + ' 关 · ' + totals[1] + ' 星</p><div class="rank-tabs"></div><div class="records"></div><button class="rank-back"></button>');
+  const tabs = panel.querySelector('.rank-tabs');
+  const back = panel.querySelector('.rank-back');
+  back.textContent = fromHome ? '返回首页' : '返回地图';
+  back.onclick = fromHome ? home : () => atlas();
+  function select(index) {
+    tabs.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    const list = document.createElement('div');
+    list.className = 'records';
+    list.setAttribute('aria-live', 'polite');
+    panel.replaceChild(list, panel.querySelector('.records'));
+    showRankBoard(index, list);
+  }
+  rankBoards.forEach((board, index) => {
+    const button = document.createElement('button');
+    button.textContent = board.title;
+    button.onclick = () => select(index);
+    tabs.appendChild(button);
+  });
+  if (rankDenied) tabs.hidden = true;
+  select(0);
 }
 let finishAge = 0, finish;
 const comicCache = /* @__PURE__ */ new Map();
@@ -245,6 +266,7 @@ function result(won) {
       profile.runs.length = Math.min(10, profile.runs.length);
     }
     persist();
+    syncRanks();
   }
   const advance = unlocked() > prior;
   page("result", "<h1>" + (won ? "\u95EF\u5173\u6210\u529F\uFF01" : "\u518D\u8BD5\u4E00\u6B21\uFF01") + "</h1>" + (won ? '<div class="stars">' + "\u2605".repeat(count) + "\u2606".repeat(3 - count) + "</div>" : '<img alt="\u725B\u6CB9\u679C\u6CE5" width="412" height="331" style="height:auto;aspect-ratio:412/331" src="' + document.getElementById("mashAsset").src + '">') + '<div class="finalscore">' + points + " \u5206</div><p>" + (won ? advance ? "\u7B2C " + (n + 1) + " \u5173\u5DF2\u89E3\u9501" : "\u6311\u6218\u6210\u529F" : cause) + (saved ? "" : "<br>\u5B58\u6863\u4E0D\u53EF\u7528") + "</p>", won ? "sheet win" : "sheet");
@@ -262,7 +284,9 @@ function result(won) {
   if (won) panel.querySelector("button").onclick = () => atlas(Math.min(12, n + 1), n);
   if (n === 12) {
     const btn = document.createElement("button");
-    btn.textContent = "\u672C\u673A\u6392\u884C\u699C";
+    btn.textContent = "排行榜";
+    btn.className = "result-rank";
+    btn.hidden = rankDenied;
     btn.onclick = rankings;
     panel.append(btn);
   }

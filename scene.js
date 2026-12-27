@@ -1362,6 +1362,7 @@ async function boot() {
   render();
   notice.remove();
   await progress;
+  syncRanks();
   const request = panel.dataset.request;
   panel.onclick = null;
   if (request === "map") atlas();

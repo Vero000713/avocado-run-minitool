@@ -67,3 +67,9 @@ main #effects{top:39%}
 .fogLesson b{color:#245b84}
 
 @supports not (aspect-ratio: 1) {.atlas .land{height:calc(300 * var(--cqw,1vw))}.atlas .stage{height:calc(16.36 * var(--cqw,1vw))}.sheet figure{height:calc(38 * var(--cqw,1vw))}}
+.rank-tabs{display:flex;justify-content:center;gap:10px}
+.rank-tabs[hidden],.scores[hidden],.ranking[hidden],.result-rank[hidden]{display:none!important}
+.rank-tabs button[aria-pressed="true"]{outline:2px solid #fff2ab;outline-offset:2px}
+.records{max-height:48vh;overflow-y:auto;overscroll-behavior:contain}
+.records b:first-child{overflow-wrap:anywhere;text-align:left}
+.records b:last-child{white-space:nowrap}
