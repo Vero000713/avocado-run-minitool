@@ -12,14 +12,16 @@
     return [name, { sample, priming: false }];
   }));
   let muted = false;
+  let runEnded = false;
   let unlocked = false;
   function updateButton() {
     const playing = !music.paused && !muted;
     button.textContent = playing ? "\u9759\u97F3" : muted ? "\u5F00\u542F\u58F0\u97F3" : "\u64AD\u653E\u97F3\u4E50";
+    if (runEnded && !muted) button.textContent = "音乐待开跑";
     button.setAttribute("aria-pressed", String(playing));
   }
   function startMusic() {
-    if (muted) return;
+    if (muted || runEnded) return;
     music.play().then(updateButton, () => {
       updateButton();
       if (music.error) button.textContent = "\u91CD\u8BD5\u97F3\u4E50";
@@ -47,6 +49,18 @@
       sample.play().then(finish, finish);
     });
   }
+  window.stopRunMusic = () => {
+    runEnded = true;
+    music.pause();
+    updateButton();
+  };
+
+  window.restartRunMusic = () => {
+    runEnded = false;
+    music.load();
+    startMusic();
+  };
+
   window.playGameEffect = (name) => {
     const effect = effects.get(name);
     if (muted || !effect) return;
@@ -64,7 +78,7 @@
   });
   button.addEventListener("click", () => {
     if (music.error) music.load();
-    muted = !muted && !music.paused;
+    muted = !muted && (runEnded || !music.paused);
     if (muted) {
       music.pause();
       effects.forEach((effect) => effect.sample.pause());

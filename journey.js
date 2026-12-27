@@ -245,6 +245,7 @@ function resume() {
   last = performance.now();
 }
 function startRun() {
+  if (window.restartRunMusic) window.restartRunMusic();
   for (const item of sections.values()) retire(item);
   sections.clear();
   seed = level * 32401;
@@ -257,6 +258,7 @@ function startRun() {
   render();
 }
 function result(won) {
+  if (!won && window.stopRunMusic) window.stopRunMusic();
   const points = score(), n = level, prior = unlocked(), count = stars(n, points);
   if (won) {
     profile.best[n - 1] = Math.max(points, profile.best[n - 1] || 0);
