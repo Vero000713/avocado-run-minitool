@@ -73,3 +73,9 @@ main #effects{top:39%}
 .records{max-height:48vh;overflow-y:auto;overscroll-behavior:contain}
 .records b:first-child{overflow-wrap:anywhere;text-align:left}
 .records b:last-child{white-space:nowrap}
+
+main {
+  margin-top: var(--host-top-space, 0px);
+  height: calc(100vh - var(--host-top-space, 0px));
+  height: calc(100dvh - var(--host-top-space, 0px));
+}

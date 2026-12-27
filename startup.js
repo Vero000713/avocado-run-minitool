@@ -19,6 +19,25 @@
       root.style.setProperty(key, size + "px");
     });
   }
+  // Reserve room immediately, even if the host reports no menu geometry.
+  if (window.xhs) {
+    root.style.setProperty("--host-top-space", "96px");
+    const sdk = window.xhs.miniTool;
+    if (sdk && typeof sdk.getWindowInfo === "function") {
+      Promise.resolve().then(() => sdk.getWindowInfo()).then(info => {
+        if (!info) return;
+        const menu = info.menuButtons || {};
+        const buttons = menu.capsule && menu.capsule.bottom > 0
+          ? [menu.capsule] : [menu.back, menu.me, menu.share];
+        const bottoms = buttons.filter(button => button && Number.isFinite(button.bottom))
+          .map(button => button.bottom);
+        const safeTop = Number(info.safeArea && info.safeArea.top) || 0;
+        const clearance = Math.max(96, Math.ceil(Math.max(safeTop, ...bottoms) + 12));
+        root.style.setProperty("--host-top-space", clearance + "px");
+        window.dispatchEvent(new Event("resize"));
+      }).catch(() => {});
+    }
+  }
   resizeLayout();
   window.addEventListener("resize", resizeLayout);
   splash.onclick = (event) => {
