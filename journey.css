@@ -79,3 +79,9 @@ main {
   height: calc(100vh - var(--host-top-space, 0px));
   height: calc(100dvh - var(--host-top-space, 0px));
 }
+
+.atlas .land.rendered-atlas{background:#70bdb2}
+.atlas .atlas-art{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.atlas .rendered-atlas .stage{width:15%;min-height:0;border:2px solid #fff0bd;border-radius:50%;font-size:calc(7 * var(--cqw, 1vw));box-shadow:0 5px 0 #543218,0 8px 12px #34231366}
+.atlas .rendered-atlas .stage.locked{background:linear-gradient(#fff2c8,#dcb475);color:#5b3c25}
+.atlas .rendered-atlas .stage.current{box-shadow:0 5px 0 #98621e,0 0 18px #ffed85}

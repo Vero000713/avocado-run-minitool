@@ -106,7 +106,7 @@ function actions(label, cb) {
   panel.append(row);
 }
 function home() {
-  page("home", '<button>\u9009\u5173</button><button class="scores">\u{1F3C6} \u6392\u884C\u699C</button>', "home");
+  page("home", '<button>开始游戏</button><button class="scores">\u{1F3C6} \u6392\u884C\u699C</button>', "home");
   panel.lastChild.hidden = rankDenied;
   panel.firstChild.onclick = () => atlas();
   panel.lastChild.onclick = () => rankings(true);
@@ -118,6 +118,8 @@ function atlas(selected = unlocked(), from = selected) {
   const land = panel.firstChild, out = panel.querySelector("output");
   land.firstChild.hidden = rankDenied;
   land.firstChild.onclick = () => rankings(false);
+  const mapArt = makeAtlasArt();
+  if (mapArt) {land.classList.add("rendered-atlas");land.insertBefore(mapArt, land.firstChild)}
   const back = document.createElement("button");
   back.className = "backhome";
   back.textContent = "\u2039 \u9996\u9875";

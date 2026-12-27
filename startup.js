@@ -21,7 +21,7 @@
   }
   // Reserve room immediately, even if the host reports no menu geometry.
   if (window.xhs) {
-    root.style.setProperty("--host-top-space", "96px");
+    root.style.setProperty("--host-top-space", "52px");
     const sdk = window.xhs.miniTool;
     if (sdk && typeof sdk.getWindowInfo === "function") {
       Promise.resolve().then(() => sdk.getWindowInfo()).then(info => {
@@ -32,7 +32,7 @@
         const bottoms = buttons.filter(button => button && Number.isFinite(button.bottom))
           .map(button => button.bottom);
         const safeTop = Number(info.safeArea && info.safeArea.top) || 0;
-        const clearance = Math.max(96, Math.ceil(Math.max(safeTop, ...bottoms) + 12));
+        const clearance = Math.max(52, Math.ceil(Math.max(safeTop, ...bottoms) + 4));
         root.style.setProperty("--host-top-space", clearance + "px");
         window.dispatchEvent(new Event("resize"));
       }).catch(() => {});
