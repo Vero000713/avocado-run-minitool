@@ -1,0 +1,313 @@
+const lengths = [800, 900, 800, 900, 800, 900, 800, 1100, 950, 1e3, 1500, 2e3];
+const names = ["\u9633\u5149\u53A8\u623F", "\u53A8\u623F\u5927\u4F5C\u6218", "\u5C0F\u9E2D\u6C34\u9053", "\u6F29\u6DA1\u6FC0\u6D41", "\u751C\u54C1\u4E50\u56ED", "\u7CD6\u679C\u8FF7\u9635", "\u53A8\u623F\u6C34\u9053", "\u751C\u871C\u6F02\u6D41", "\u7F8E\u98DF\u73AF\u6E38", "\u56DB\u5B63\u5FEB\u8DD1", "\u6781\u901F\u8FF7\u9014", "\u7EC8\u6781\u8BD5\u70BC"];
+const places = ["\u9633\u5149\u53A8\u623F", "\u6C34\u6C60\u5192\u9669", "\u751C\u54C1\u4E50\u56ED"];
+const lessons = [
+  ["\u8DF3\u8FC7\u64C0\u9762\u6756", "\u6ED1\u94F2\u8EB2\u5200", "\u7FFB\u6EDA\u649E\u5F00\u9E21\u86CB"],
+  ["\u7ED5\u5F00\u5C0F\u9EC4\u9E2D\u548C\u6C34\u67F1", "\u6ED1\u94F2\u94BB\u9EC4\u74DC\u5708", "\u7FFB\u6EDA\u649E\u7834\u6CE1\u6CE1\u5899"],
+  ["\u8DF3\u8FC7\u8349\u8393\u86CB\u7CD5", "\u6ED1\u94F2\u7A7F\u7CD6\u6756", "\u7FFB\u6EDA\u649E\u788E\u5DE7\u514B\u529B"]
+];
+const coords = [[29, 91], [73, 82], [69, 66], [23, 57], [46, 48], [78, 41], [31, 33], [36, 24], [66, 20], [35, 15], [17, 9], [53, 5]];
+const saveKey = "avo.journey.1";
+let profile = { version: 2, best: [], runs: [] }, saved = true;
+let profileStore = null;
+let pendingWrite = Promise.resolve();
+async function readProfile() {
+  try {
+    const bridge = window.xhs;
+    if (!bridge) {
+      saved = false;
+      return;
+    }
+    const sdk = bridge.miniTool;
+    const options = bridge.launchOptions || sdk && typeof sdk.getLaunchOptions === "function" && await sdk.getLaunchOptions();
+    const version = Math.floor(Number(options && options.miniToolEnv && options.miniToolEnv.buildVersion) / 1e3);
+    if (!version) {
+      saved = false;
+      return;
+    }
+    if (version < 9460) {
+      profileStore = { read: () => localStorage.getItem(saveKey), write: (data) => localStorage.setItem(saveKey, data) };
+    } else if (sdk && typeof sdk.getStorage === "function" && typeof sdk.setStorage === "function") {
+      profileStore = {
+        read: async () => {
+          const result2 = await sdk.getStorage({ key: saveKey });
+          return result2.data;
+        },
+        write: async (data) => {
+          const result2 = await sdk.setStorage({ key: saveKey, data });
+          if (!result2 || result2.errMsg !== "setStorage:ok") throw Error("\u4FDD\u5B58\u672A\u786E\u8BA4");
+        }
+      };
+    }
+    if (!profileStore) {
+      saved = false;
+      return;
+    }
+    const raw = await profileStore.read();
+    if (raw !== null && raw !== "") {
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.best) || !Array.isArray(data.runs)) throw Error("\u5B58\u6863\u683C\u5F0F\u4E0D\u6B63\u786E");
+      profile = data.version === 2 ? data : { version: 2, best: data.best.slice(0, 8), runs: [], legacyRuns: data.runs };
+    }
+  } catch (error) {
+    saved = false;
+    profileStore = null;
+  }
+}
+function persist() {
+  if (!profileStore) {
+    saved = false;
+    return;
+  }
+  const data = JSON.stringify(profile);
+  pendingWrite = pendingWrite.then(() => profileStore.write(data)).then(() => {
+    saved = true;
+  }, () => {
+    saved = false;
+    if (mode === "result" && !panel.querySelector(".save-error")) {
+      const status = document.createElement("p");
+      status.className = "save-error";
+      status.textContent = "\u672C\u6B21\u8FDB\u5EA6\u672A\u4FDD\u5B58";
+      panel.appendChild(status);
+    }
+  });
+}
+function unlocked() {
+  let u = 1;
+  while (u < 12 && profile.best[u - 1]) u++;
+  return u;
+}
+function thresholds(n) {
+  const len = lengths[n - 1];
+  return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10];
+}
+function stars(n, points) {
+  return thresholds(n).filter((v) => points >= v).length;
+}
+function page(state, content, style = "sheet") {
+  release();
+  keys.clear();
+  mode = state;
+  panel.className = style;
+  panel.hidden = false;
+  panel.innerHTML = content;
+  root.classList.add("menu-view");
+  root.classList.toggle("atlas-view", style === "atlas");
+  root.classList.toggle("sheet-view", style.indexOf("sheet") === 0);
+  document.querySelector("#rush").hidden = true;
+  panel.scrollTop = 0;
+}
+function actions(label, cb) {
+  const row = document.createElement("div");
+  row.className = "actions";
+  row.innerHTML = "<button>\u9009\u5173</button><button>" + label + "</button>";
+  row.firstChild.onclick = () => atlas(level);
+  row.lastChild.onclick = cb;
+  panel.append(row);
+}
+function home() {
+  page("home", '<button>\u9009\u5173</button><button class="scores">\u{1F3C6} \u6392\u884C\u699C</button>', "home");
+  panel.firstChild.onclick = () => atlas();
+  panel.lastChild.onclick = () => rankings(true);
+}
+function atlas(selected = unlocked(), from = selected) {
+  const limit = unlocked();
+  if ([1, 3, 5].includes(limit)) comic((limit - 1) / 2);
+  page("map", '<div class="land"><button class="ranking">\u{1F3C6} \u6392\u884C\u699C</button></div><div class="mapbar"><output></output></div>', "atlas");
+  const land = panel.firstChild, out = panel.querySelector("output");
+  land.firstChild.onclick = () => rankings(false);
+  const back = document.createElement("button");
+  back.className = "backhome";
+  back.textContent = "\u2039 \u9996\u9875";
+  back.onclick = home;
+  panel.prepend(back);
+  function describe(n) {
+    out.textContent = n > limit ? "\u901A\u8FC7\u7B2C " + (n - 1) + " \u5173\u540E\u89E3\u9501" : "\u7B2C " + n + " \u5173 \xB7 " + names[n - 1] + (profile.best[n - 1] ? " \xB7 " + profile.best[n - 1] + " \u5206" : " \xB7 \u70B9\u51FB\u51FA\u53D1");
+  }
+  coords.forEach(([a, b], i) => {
+    const n = i + 1, btn = document.createElement("button");
+    btn.className = "stage " + (n === 12 ? "trial " : "") + (n > limit ? "locked" : n === limit ? "current" : "");
+    btn.style.cssText = "left:" + a + "%;top:" + b + "%";
+    btn.innerHTML = n + "<small>" + (n > limit ? "\u{1F512}" : "\u2605".repeat(stars(n, profile.best[i] || 0))) + "</small>";
+    btn.setAttribute("aria-label", "\u7B2C" + n + "\u5173 " + names[i]);
+    btn.onclick = () => {
+      if (n > limit) {
+        describe(n);
+        return;
+      }
+      level = n;
+      brief();
+    };
+    land.append(btn);
+  });
+  const hero = document.createElement("img");
+  hero.src = "compact/hero.webp";
+  land.append(hero);
+  function locate(n) {
+    const [a, b] = coords[n - 1];
+    hero.style.left = a + (a > 56 ? -17 : 17) + "%";
+    hero.style.top = b + "%";
+    panel.scrollTop = land.offsetHeight * b / 100 - panel.clientHeight * 0.6;
+    describe(n);
+  }
+  locate(from);
+  if (from !== selected) requestAnimationFrame(() => {
+    if (mode === "map" && hero.isConnected) {
+      hero.style.transition = "left .7s, top .7s";
+      locate(selected);
+    }
+  });
+}
+function rankings(fromHome = false) {
+  page("rank", '<h1>\u7EC8\u6781\u8BD5\u70BC \xB7 \u672C\u673A\u699C</h1><div class="records">' + (profile.runs.map((r, i) => "<div><b>#" + (i + 1) + "</b><b>" + r.score + " \u5206</b></div>").join("") || "\u901A\u5173\u7B2C 12 \u5173\u540E\u8BB0\u5F55\u6210\u7EE9") + "</div><button>\u8FD4\u56DE\u5730\u56FE</button>");
+  panel.querySelector("button").textContent = fromHome ? "\u8FD4\u56DE\u9996\u9875" : "\u8FD4\u56DE\u5730\u56FE";
+  panel.querySelector("button").onclick = fromHome ? home : () => atlas();
+}
+let finishAge = 0, finish;
+const comicCache = /* @__PURE__ */ new Map();
+function comic(theme) {
+  if (!comicCache.has(theme)) {
+    const image = new Image();
+    image.src = "compact/lesson" + theme + ".webp";
+    comicCache.set(theme, image);
+    image.onerror = () => comicCache.delete(theme);
+  }
+  return comicCache.get(theme);
+}
+function brief(theme = themeAt(0)) {
+  const goals = thresholds(level);
+  const route = mix();
+  const intro = [1, 3, 5].includes(level);
+  const title = "<h1>\u7B2C " + level + " \u5173 \xB7 " + names[level - 1] + "</h1><p>" + lengths[level - 1] + " \u7C73\u3000\u2605 " + goals.join(" / ") + "</p>";
+  const panels = intro ? lessons[theme].map((t, i) => '<figure style="background-position:' + i * 50 + "% " + theme * 100 / 3 + '%"><figcaption>' + t + "</figcaption></figure>").join("") : "";
+  page("book", title + (intro || level >= 7 ? "<article>" + panels + "</article>" : "") + (level === 1 ? "<p>\u5DE6\u624B\u6ED1\u52A8\u8F6C\u5411 \xB7 \u6BCF\u7C73 1 \u5206\uFF0C\u6BCF\u679A\u91D1\u5E01 10 \u5206</p>" : ""));
+  const article = panel.querySelector("article");
+  if (intro) {
+    const cells = article.querySelectorAll("figure"), image = comic(theme);
+    if (theme === 1) cells[0].classList.add("duck");
+    (typeof image.decode === "function" ? image.decode() : new Promise((resolve, reject) => {
+      if (image.complete) {
+        if (image.naturalWidth) resolve();
+        else reject(Error("\u6F2B\u753B\u52A0\u8F7D\u5931\u8D25"));
+        return;
+      }
+      image.addEventListener("load", resolve, { once: true });
+      image.addEventListener("error", reject, { once: true });
+    })).then(() => {
+      cells.forEach((f) => {
+        if (f.classList.contains("duck")) return;
+        f.style.backgroundImage = 'url("' + image.src + '")';
+        f.style.backgroundSize = "300% 100%";
+      });
+    }).catch(() => comicCache.delete(theme));
+  }
+  if (level === 7 || level === 8) {
+    panel.querySelector("article").insertAdjacentHTML("beforeend", '<div class="gateComic">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#6631b1" stroke="#39165b" stroke-width="5" d="M13 80V44a46 40 0 0 1 92 0v36Z"/>\n   <path fill="#b96aff" stroke="#ffe0ff" stroke-width="3" d="M23 80V44a36 31 0 0 1 72 0v36Z"/>\n   <path fill="#fff" d="M37 28h12l14 16-14 16H37l14-16zm21 0h12l14 16-14 16H58l14-16z"/>\n   <g stroke="#39250e" stroke-width="3" stroke-linecap="round">\n   <path d="M102 47l-15-7m40 6 13-13m-36 30-10 10m28-10 13 7" stroke-width="6"/>\n   <path fill="#ebf688" stroke="#395810" stroke-width="5" d="M99 30Q105 5 121 19Q130 26 132 46Q137 65 116 68Q83 70 99 30Z"/>\n   <circle cx="113" cy="53" r="10" fill="#ba5726"/><path d="M103 31v4m15-5v4m-9 5h4"/>\n   </g><path fill="#ffed68" d="M129 20l7-17 6 4zm5 4 14-10v7zM7 10l5 9 8 3-8 3-5 10-2-10-5-3 5-3z"/>\n   </svg><div><b>\u7D2B\u95E8\u52A0\u901F</b><br>\u7A7F\u8FC7\u7D2B\u95E8\u52A0\u901F<br>\u7A7F\u8FC7\u7EFF\u95E8\u6062\u590D\u5E38\u901F</div></div>');
+  }
+  if (level === 7 || level === 8) {
+    article.insertAdjacentHTML("beforeend", '<div class="gateComic tremor">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#af5029" d="M0 63l55-7 14 5-11 9 12 10H0zm150 0L92 56l-12 6 10 6-10 12h70"/>\n   <g fill="none" stroke="#722c19" stroke-width="4" stroke-linecap="round">\n   <path d="M37 20L21 34l12 3-13 14m90-32 16 9-8 7 14 10M48 42l-9 7m54-13 11 5"/>\n   <g transform="rotate(-13 70 36)"><path fill="#ebf688" stroke="#395810" stroke-width="5" d="M46 35Q56 5 70 6Q85 4 95 36Q104 58 70 60Q36 58 46 35Z"/>\n   <circle cx="70" cy="44" r="10" fill="#ba5726"/><path d="M55 21l5 4-5 2m29-6-5 4 5 2M67 30q3-5 6 0"/></g></g>\n   </svg><div><b>\u7A81\u53D1\u5730\u9707</b><br>\u7EA2\u8272\u8B66\u544A\u540E\u753B\u9762\u6643\u52A8<br>\u7167\u5E38\u63A7\u5236\u65B9\u5411</div></div>');
+  }
+  if (level === 9) {
+    article.innerHTML = '<div class="gateComic fogLesson"><svg viewBox="0 0 150 95" aria-hidden="true">\n   <path d="M9 71L42 20H108L141 71Z" fill="#d69c62" stroke="#724429" stroke-width="3"/>\n   <path d="M26 45H124" stroke="#683519" stroke-width="9" stroke-linecap="round"/>\n   <rect x="42" y="32" width="66" height="26" rx="6" fill="#ffb752" stroke="#814116" stroke-width="4"/>\n   <path d="M27 80a16 16 0 1 1 4-31q4-19 26-13c8-25 47-24 49 5q17-3 21 12a14 14 0 1 1-2 27Z" fill="#f4fcff" stroke="#407698" stroke-width="4"/>\n   <path d="M44 66h28m8 0h19" stroke="#97cfe4" stroke-width="5" stroke-linecap="round"/></svg>\n   <div><b>\u8BB0\u5FC6\u96FE</b><br>\u5148\u8BB0\u4F4F\u524D\u65B9\u7684\u969C\u788D<br>\u96FE\u8D77\u540E\u51ED\u8BB0\u5FC6\u8EB2\u907F</div></div>';
+  }
+  if (level >= 10) {
+    article.innerHTML = '<div class="gateComic fogLesson"><svg viewBox="0 0 150 110" aria-hidden="true">\n   <path d="M16 19Q65 4 131 18L79 97 62 99Z" fill="#5596ba"/>\n   <g stroke-linecap="round" stroke-width="8" fill="none" stroke="#e7ffff">\n   <path d="M16 19Q72 39 131 18M32 41Q75 57 116 37M48 63Q75 73 100 58M59 81Q76 88 88 77"/></g>\n   <path d="M45 80H9l13-14M9 80l13 14M105 80h36l-13-14m13 14-13 14" fill="none" stroke="#933f17" stroke-width="6"/></svg>\n   <div><b>\u6A2A\u626B\u9F99\u5377\u98CE</b><br>\u770B\u51C6\u98CE\u67F1\u79FB\u52A8\u65B9\u5411<br>\u63D0\u524D\u6ED1\u5411\u7A7A\u4F4D</div></div>';
+  }
+  if (article && article.querySelector(".gateComic")) panel.classList.add("gate-view");
+  actions("\u5F00\u59CB\u6311\u6218", startRun);
+}
+function resume() {
+  panel.hidden = true;
+  panel.className = "";
+  root.classList.remove("menu-view", "atlas-view", "sheet-view");
+  mode = "play";
+  last = performance.now();
+}
+function startRun() {
+  for (const item of sections.values()) retire(item);
+  sections.clear();
+  seed = level * 32401;
+  finishAge = 0;
+  action = "";
+  cause = "";
+  age = landing = distance = x = move = lift = vy = slip = time = tilt = 0;
+  schedule(true);
+  resume();
+  render();
+}
+function result(won) {
+  const points = score(), n = level, prior = unlocked(), count = stars(n, points);
+  if (won) {
+    profile.best[n - 1] = Math.max(points, profile.best[n - 1] || 0);
+    if (n === 12) {
+      profile.runs.push({ m: Math.floor(distance), score: points });
+      profile.runs.sort((a, b) => b.score - a.score || b.m - a.m);
+      profile.runs.length = Math.min(10, profile.runs.length);
+    }
+    persist();
+  }
+  const advance = unlocked() > prior;
+  page("result", "<h1>" + (won ? "\u95EF\u5173\u6210\u529F\uFF01" : "\u518D\u8BD5\u4E00\u6B21\uFF01") + "</h1>" + (won ? '<div class="stars">' + "\u2605".repeat(count) + "\u2606".repeat(3 - count) + "</div>" : '<img alt="\u725B\u6CB9\u679C\u6CE5" width="412" height="331" style="height:auto;aspect-ratio:412/331" src="' + document.getElementById("mashAsset").src + '">') + '<div class="finalscore">' + points + " \u5206</div><p>" + (won ? advance ? "\u7B2C " + (n + 1) + " \u5173\u5DF2\u89E3\u9501" : "\u6311\u6218\u6210\u529F" : cause) + (saved ? "" : "<br>\u5B58\u6863\u4E0D\u53EF\u7528") + "</p>", won ? "sheet win" : "sheet");
+  actions(won && n < 12 ? "\u4E0B\u4E00\u5173" : "\u518D\u6765\u4E00\u6B21", () => {
+    if (won && n < 12) {
+      const oldTheme = themeAt(0);
+      level++;
+      if (level >= 7 || themeAt(0) !== oldTheme) {
+        brief();
+        return;
+      }
+    }
+    startRun();
+  });
+  if (won) panel.querySelector("button").onclick = () => atlas(Math.min(12, n + 1), n);
+  if (n === 12) {
+    const btn = document.createElement("button");
+    btn.textContent = "\u672C\u673A\u6392\u884C\u699C";
+    btn.onclick = rankings;
+    panel.append(btn);
+  }
+}
+function makeFinish() {
+  finish = group();
+  finish.tape = [];
+  const flag = document.createElement("canvas");
+  flag.width = 128;
+  flag.height = 96;
+  const pen = flag.getContext("2d");
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) {
+    pen.fillStyle = (i + j) % 2 ? "#fff" : "#251b14";
+    pen.fillRect(i * 16, j * 16, 16, 16);
+  }
+  const checker = flat(16777215, { map: new T.CanvasTexture(flag), side: T.DoubleSide });
+  const red = standard(16717089, { side: T.DoubleSide, emissive: 6619136 });
+  for (const s of [-1, 1]) {
+    box(finish, butter, s * 2.34, 1.6, 0, 0.09, 3.2, 0.09);
+    ball(finish, butter, s * 2.34, 3.2, 0, 0.135, 0.135, 0.135);
+    mesh(finish, plane, checker, s * 1.81, 2.68, 0, 1, 0.75);
+    finish.tape.push(mesh(finish, new T.PlaneGeometry(1, 0.37, 22, 1), red, 0, 0.88, 0));
+  }
+  finish.bits = Array.from({ length: 54 }, (_, i) => mesh(finish, plane, [pink, butter, mint, icing][i % 4], 0, 0, 0, 0.084, 0.14));
+}
+function finishView() {
+  finish.visible = lengths[level - 1] - distance < 55;
+  if (!finish.visible) return;
+  finish.position.z = -lengths[level - 1] - 4.2;
+  const t = Math.min(1, finishAge * 1.65);
+  finish.tape.forEach((m, i) => {
+    const s = i ? 1 : -1, end = x + (2.34 * s - x) * t * 0.8;
+    m.position.x = (2.34 * s + end) / 2;
+    m.scale.x = Math.abs(2.34 * s - end);
+    const p = m.geometry.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const f = 0.5 - s * p.getX(j);
+      p.setZ(j, 0.1 * Math.sin(f * 12 + time * 4) + t * f * 1.3);
+      p.setY(j, (j < 23 ? 0.18 : -0.18) + t * f * 0.55 * Math.sin(f * 7 + time * 9));
+    }
+    p.needsUpdate = true;
+  });
+  finish.bits.forEach((m, i) => {
+    m.visible = t > 0;
+    m.position.set(Math.sin(i * 13) * t * 3, 1 + t * (2.8 + Math.sin(i) * 2) - finishAge ** 2 * 2, t * Math.cos(i));
+    m.rotation.set(t * i, 0, i + t * 9);
+  });
+}

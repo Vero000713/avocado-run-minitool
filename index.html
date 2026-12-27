@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="compact/hero.webp"><title>牛油果快跑 · 阳光厨房</title>
+<style>
+#soundToggle{position:absolute;z-index:10;top:14px;left:14px;padding:7px 11px;border:1px solid #ffeb9f;border-radius:16px;background:#263e21;color:#fff9dd;font:600 12px system-ui;cursor:pointer;touch-action:manipulation}
+main:not(.menu-view) #soundToggle{top:62px}
+
+*{box-sizing:border-box}body{margin:0;background:#252318;color:#fffbe8;font:600 15px system-ui}main{margin:auto;position:relative;max-width:var(--fit-0);height:100vh;height:100dvh;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}main:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(ellipse,#ffdfa000 53%,#5c2b0d23);pointer-events:none}button{cursor:pointer;font:inherit;touch-action:manipulation;background:#485316df;border:1.5px solid #fff5c3;color:inherit;border-radius:30px;box-shadow:0 2px 6px #4d2e1459;min-height:40px;padding:0 14px}header,footer{position:absolute;z-index:1;display:flex;align-items:center;justify-content:space-between;left:4%;right:4%}header{top:max(14px,env(safe-area-inset-top))}footer{bottom:max(14px,env(safe-area-inset-bottom))}strong{font-size:23px;text-shadow:0 2px 5px #44220c}#toggle{width:42px;padding:0}#places{background:#40240d88;padding:3px;border-radius:40px}#places button{border:0;box-shadow:none;background:none;padding:0 10px}#places .on{background:#fff4cd;color:#404d12}#message{position:absolute;top:45%;width:100%;text-align:center}
+</style>
+<style>
+main{touch-action:none;user-select:none}header{justify-content:center}strong{font-size:var(--fit-1)}#pause,#jump{position:absolute;border:2px solid ivory;background:linear-gradient(#899328,#44520e);font-weight:900;color:white;display:grid;place-items:center;padding:0;right:0;width:42px;height:42px}#jump{right:5%;bottom:max(4%,env(safe-area-inset-bottom));width:var(--fit-2);height:auto;aspect-ratio:1;border-radius:100%;font-size:36px;z-index:2}#jump:active{transform:scale(.9)}section{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;display:grid;align-content:center;justify-items:center;gap:16px;background:linear-gradient(#30100022,#29150000 60%,#28110077);text-shadow:0 2px 6px #321}section img{width:62%;max-height:32vh;object-fit:contain}section button{font-size:21px;padding:10px 34px;background:#586716}h1{margin:0;font-size:34px}section p{margin:0;padding:7px 14px;background:#382204a8;border-radius:30px}[hidden]{display:none!important}
+</style>
+<link rel="preload" href="compact/cover.webp" as="image" fetchpriority="high">
+<style>
+:root{--first:url(assets/image-1.webp)}
+section.home{background:#673512 var(--first) center/100% 100%;align-content:end;padding-bottom:7dvh}
+.home button{width:48%;border:2px solid #fff3b7;background:linear-gradient(#94a838,#455606)}
+.home .scores{width:auto;background:#ffcf77;color:#572900;font-size:16px}
+main.menu-view header, main.menu-view nav{visibility:hidden}
+</style><link rel="stylesheet" href="journey.css"><main class="menu-view"><button type="button" id="soundToggle" aria-pressed="false">播放音乐</button><audio id="gameMusic" src="soft-wood-hop.mp3" loop preload="auto" playsinline></audio><div hidden id="quakeAlert">⚠ 地震预警</div><div id="effects"><div id="flip"></div><div id="king"></div><span hidden id="hint"></span></div><div id="message">正在准备厨房…</div><header><b id="badge">A</b><strong>0 m</strong><span id="points"></span><button id="pause" aria-label="暂停"><svg viewBox="0 0 40 40"><path d="M15 13v14M25 13v14"/></svg></button></header><nav aria-label="动作"><div id="stick" role="slider" aria-label="左右移动" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<svg width="0" height="0" style="position:absolute;width:0"><defs><g id="avo"><path d="M0-23C-10-23-11-12-16 0C-22 15-12 23 0 23S22 15 16 0C11-12 10-23 0-23Z"/><path d="M-13 3Q-24 2-25-8M13 3Q24 2 25-8M-6 20L-9 26M6 20L9 26" stroke-width="5" fill="none"/><circle cx="-25" cy="-9" r="3.5"/><circle cx="25" cy="-9" r="3.5"/><ellipse cx="-10" cy="27" rx="4" ry="3"/><ellipse cx="10" cy="27" rx="4" ry="3"/></g></defs></svg>
+<button id="slide" aria-label="滑铲"><svg viewBox="0 0 100 100"><use href="#avo" transform="translate(54 52) rotate(-59) scale(1.12)"/><path d="M16 74H79M12 62H30M16 52H24" stroke-width="3"/></svg></button>
+<button id="roll" aria-label="翻滚"><svg viewBox="0 0 100 100"><use href="#avo" transform="translate(52 56) rotate(149) scale(.89)"/><path d="M30 77A33 33 0 1 1 78 33" fill="none" stroke-width="5"/><path d="M66 33L83 38L81 21Z"/></svg></button>
+<button id="jump" aria-label="跳跃"><svg viewBox="0 0 100 100"><use href="#avo" transform="translate(50 37) scale(.93)"/><path d="M50 66L40 76H47V87H53V76H60ZM30 67L24 80L27 81ZM70 67L76 80L73 81Z"/></svg></button></nav>
+<img hidden id="mashAsset" alt="牛油果泥" src="assets/image-2.webp"><section class="home"><button>选关</button><button class="scores">🏆 排行榜</button></section></main><script defer src="startup.js"></script><script defer src="three.min.js"></script><script defer src="journey.js"></script><script defer src="scene.js"></script><script defer src="music.js"></script>
+<style>
+main{container-type:inline-size}header{top:max(2%,env(safe-area-inset-top));left:3%;right:3%}
+#badge,#pause,#jump{display:grid;place-items:center;position:absolute;width:var(--fit-3);height:auto;min-height:0;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#757917,#404809);color:#fffbe6;border:2px solid #fffce2;box-shadow:0 3px 6px #48220175,inset 0 1px 3px #39270666}
+#badge{left:0;background:#fff9de;color:#565a16;font:900 calc(6 * var(--cqw, 1vw)) Arial;border:0;box-shadow:0 3px 6px #48220155}
+strong{font:900 calc(7 * var(--cqw, 1vw)) system-ui;color:#fff8e7;text-shadow:0 2px 4px #513011a6}
+#jump{width:var(--fit-4);right:3.7%;bottom:max(4.4%,env(safe-area-inset-bottom))}
+svg{width:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#jump svg{stroke-width:5}
+</style>
+<style>
+nav{position:absolute;inset:auto 6% max(2.5%,env(safe-area-inset-bottom));display:flex;justify-content:space-between;z-index:2}
+nav button,nav #jump{position:static;width:var(--fit-5);height:auto;aspect-ratio:1;padding:0;border:3px solid #ffe9ae;border-radius:50%;background:radial-gradient(ellipse at 34% 9%,#f4f9ba88 0%,transparent 21%),radial-gradient(circle at 46% 38%,#74880c,#364900 75%);box-shadow:inset 0 2px 5px #141c00,0 2px #be843a,0 5px 9px #60360d88}
+nav svg,nav #jump svg{fill:#fff5d7;stroke:#fff5d7;stroke-width:1}
+nav button.on,nav button:active{transform:scale(.91);filter:brightness(1.34)}
+main.menu-view nav{visibility:hidden}
+</style>
+<style>nav button.cue,nav #jump.cue{box-shadow:0 0 0 4px #fff9be,0 0 24px 7px #ffb11f;transform:scale(1.07)}#rush{position:absolute;top:12%;left:50%;transform:translateX(-50%);background:#743b08dc;padding:6px 14px;border-radius:23px;color:#fff7bc;pointer-events:none}</style><div id="rush" hidden>蛋液打滑 · 加速中</div>
+<style>
+#badge,#points,#hint{font:800 var(--fit-6) system-ui;background:#40331dcc;color:#fff6ce;border-radius:30px;padding:5px 11px;width:auto;aspect-ratio:auto;text-align:center;white-space:nowrap}
+#badge{display:block;color:#ffdf68}
+#points,#hint{position:absolute;top:105%}
+#hint{top:calc(105% + 40px);background:#fff2cf;color:#53421e}
+main.menu-view #hint{display:none}
+</style>
+<style>
+nav{inset:auto 11% max(12%,env(safe-area-inset-bottom)) auto;width:calc(24 * var(--cqw, 1vw));height:calc(24 * var(--cqw, 1vw));display:block;border-radius:100% 0 0;background:#64400040;border:1px solid #ffdc72;border-width:2px 0 0 2px;pointer-events:none}
+nav button,nav #jump{pointer-events:auto;position:absolute;translate:-50% -50%;width:var(--fit-7);border-width:2px;display:grid;place-items:center;background:radial-gradient(circle at 36% 20%,#a3aa28,#485300 57%,#303400)}
+nav #slide{left:0;top:100%}nav #roll{left:29.29%;top:29.29%}nav #jump{left:100%;top:0}
+nav button svg,nav #jump svg{width:69%;height:69%;margin-top:-23%;fill:#ffe47c;stroke:#ffec99}
+nav button:after{content:attr(aria-label);position:absolute;bottom:7%;font:bold var(--fit-8) system-ui;color:#fff5cf;text-shadow:0 1px 2px #372000}
+#stick{position:absolute;pointer-events:auto;touch-action:none;top:100%;right:calc(46 * var(--cqw, 1vw));translate:0 -50%;width:calc(39 * var(--cqw, 1vw));height:var(--fit-9);display:flex;align-items:center;justify-content:center}
+#stick:before{content:'❮　　　　　　　 ❯';font:bold calc(4 * var(--cqw, 1vw))/calc(9 * var(--cqw, 1vw)) sans-serif;white-space:pre;letter-spacing:-calc(.37 * var(--cqw, 1vw));overflow:hidden;text-align:center;position:absolute;width:100%;background:#503700ba;border:2px solid #fff0ae;border-radius:40px;box-shadow:0 3px 6px #44260488}
+#stick i{display:grid;place-items:center;width:calc(13 * var(--cqw, 1vw));height:calc(13 * var(--cqw, 1vw));border-radius:50%;background:radial-gradient(circle at 38% 17%,#c8c62b,#677100 55%,#424300);box-shadow:0 3px 6px #412600aa,inset 0 2px 4px #fff28d;position:relative}
+#stick i:after{content:'Ⅲ';color:#e1d456;font:bold calc(5 * var(--cqw, 1vw)) serif;text-shadow:0 2px 2px #333900}
+#points.protected{background:#603500ed;color:#ffe875;border:1px solid #ffdd77}
+</style>
+<style>
+#effects{position:absolute;top:32%;left:0;width:100%;display:grid;justify-items:center;gap:5px;pointer-events:none;z-index:2}
+#effects div{border-radius:30px;padding:.22em .7em;font:900 var(--fit-10)/1.35 system-ui;text-shadow:0 2px 3px #23143099;border:1px solid #ffffff96;box-shadow:0 3px 10px #38260c33}
+#effects div:empty,main.menu-view #effects{display:none}
+#flip{background:#442584b8;color:white}
+#king{background:#814700ac;color:#ffef90}
+</style>
+
+<style>:root{--path:url(assets/image-3.webp);--guide:url(assets/image-4.webp)}</style>
+
+<style>main.sprintTime:not(.menu-view):before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 calc(8 * var(--cqw, 1vw)) #ad53fb99;background:repeating-conic-gradient(from 0deg at 50% 36%,transparent 0 8deg,#f4dfffaa 8.1deg 8.3deg,transparent 8.4deg 17deg);mask-image:radial-gradient(ellipse,transparent 54%,black);animation:warp .4s infinite alternate}@keyframes warp{from{opacity:.4}to{opacity:.95}}</style>
