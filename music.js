@@ -1,11 +1,11 @@
 (() => {
   const music = document.getElementById("gameMusic");
   const assetBase = document.currentScript.src;
-  const levels = { jump: 0.43, land: 0.28, slide: 0.32, roll: 0.32, coin: 0.27 };
+  const levels = { jump: 0.43, land: 0.28, slide: 0.32, roll: 0.32, coin: 0.27, win: 0.58, fail: 0.55 };
   const effects = new Map(Object.entries(levels).map(([name, volume]) => {
     const sample = document.createElement("audio");
     sample.src = new URL("sfx/" + name + ".wav", assetBase).href;
-    sample.preload = "auto";
+    sample.preload = "none";
     sample.volume = volume;
     document.body.appendChild(sample);
     return [name, { sample, priming: false }];

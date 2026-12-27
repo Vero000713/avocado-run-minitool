@@ -85,3 +85,39 @@ main {
 .atlas .rendered-atlas .stage{width:15%;min-height:0;border:2px solid #fff0bd;border-radius:50%;font-size:calc(7 * var(--cqw, 1vw));box-shadow:0 5px 0 #543218,0 8px 12px #34231366}
 .atlas .rendered-atlas .stage.locked{background:linear-gradient(#fff2c8,#dcb475);color:#5b3c25}
 .atlas .rendered-atlas .stage.current{box-shadow:0 5px 0 #98621e,0 0 18px #ffed85}
+
+.comic-viewer{width:100%;text-align:center}
+.comic-viewer h2{font-size:16px;margin:0 0 7px;color:#fff2bd}
+.comic-viewer .comic-page article{margin:auto}
+.comic-viewer .controls-comic{width: min(88%,330px);width:88%;max-width:330px;padding:7px;background:#fff0cb;border:2px solid #f4c67a;box-shadow:0 6px 15px #2d13085c}
+.comic-frame{padding:8px;border:1px solid #ce9b54;border-radius:9px;background:linear-gradient(#fff9df,#f7d9a0);color:#503119;text-shadow:none}
+.sheet .comic-frame p{background:transparent;padding:0;border:0;border-radius:0;margin:5px 0 0;font-size:13px;line-height:1.45;color:#503119;text-shadow:none}
+.steer-art{display:flex;justify-content:space-between;align-items:center;margin:0 auto;width:108px;height:31px;padding:0 9px;background:#53652b;border:2px solid #e4c081;border-radius:20px;color:#fff5ca;font-size:21px}
+.steer-art i{width:23px;height:23px;border-radius:50%;background:linear-gradient(#fff1ad,#d49b3c);box-shadow:0 2px 3px #3d290b}
+.action-art-row{display:flex;justify-content:center}
+.action-art{width:54px;margin:0 4px;font-size:0}
+.action-art svg{width:48px;height:48px;padding:4px;border:2px solid #e5c68a;border-radius:50%;background:#415820;fill:#fce390;stroke:#fce390}
+.action-art span{display:block;color:#644019;font-size:12px}
+.comic-pagination{display:flex;align-items:center;justify-content:center;margin:4px auto;gap:9px}
+.comic-pagination button{min-height:34px;font-size:13px;padding:0 9px}
+.comic-pagination button:disabled{opacity:.45}
+.comic-pagination output{min-width:45px}
+
+.start-guide-card{position:relative;width:90%;max-width:370px;padding:46px 12px 14px;text-align:center;border-radius:20px;background:#57361f;border:2px solid #f4c67a}
+.sheet .start-guide-card h1{font-size:24px;margin:0 0 10px}
+.sheet .start-guide-card .controls-comic{width:100%;max-width:none;margin:0 auto}
+.start-guide-card .guide-close{position:absolute;top:6px;right:8px;width:40px;height:40px;padding:0;font:700 25px system-ui;color:#fff4ce;background:#3d5727}
+
+.sheet .controls-comic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:6px}
+.sheet .controls-comic .comic-frame{min-width:0;padding:8px 4px;text-align:center}
+.comic-frame h3{margin:0;font-size:17px;color:#4d3217}
+.steer-demo,.controls-comic .action-art-row{height:164px;margin-top:6px}
+.steer-demo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.steer-demo img{width:47px;height:auto}
+.steer-demo .steer-art{width:95%;max-width:108px}
+.controls-comic .action-art-row{display:block;position:relative;max-width:144px;margin-left:auto;margin-right:auto}
+.controls-comic .action-art{position:absolute;width:45px;margin:0;transform:translateX(-50%)}
+.controls-comic .action-art svg{width:42px;height:42px}
+.action-art-jump{left:79%;top:2px}
+.action-art-roll{left:38%;top:37px}
+.action-art-slide{left:21%;top:105px}

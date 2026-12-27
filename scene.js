@@ -1261,10 +1261,7 @@ function jump() {
   }
 }
 function pause() {
-  if (mode === "play") {
-    page("pause", "<h1>\u6682\u505C</h1><p>\u7B2C " + level + " \u5173 \xB7 " + names[level - 1] + "</p>");
-    actions("\u7EE7\u7EED", resume);
-  }
+  if (mode === "play") pauseComics();
 }
 document.querySelector("#pause").onclick = pause;
 const buttons = [...document.querySelectorAll("nav button")];
@@ -1344,7 +1341,29 @@ function frame(t) {
 }
 async function boot() {
   if (!renderer) throw Error("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u542F\u52A8 3D \u6E32\u67D3");
-  const progress = readProfile();
+  let ready = false;
+  const enterMap = () => {
+    if (ready) atlas();
+    else {
+      panel.dataset.request = "enter-map";
+      const close = panel.querySelector(".guide-close");
+      if (close) {
+        close.disabled = true;
+        close.setAttribute("aria-label", "地图加载中");
+        close.textContent = "…";
+      }
+    }
+  };
+  panel.onclick = null;
+  home();
+  panel.firstChild.onclick = () => showStartGuide(enterMap);
+  let saveTimer;
+  const progress = Promise.race([
+    readProfile(),
+    new Promise(resolve => {
+      saveTimer = setTimeout(resolve, 2400);
+    })
+  ]).then(() => clearTimeout(saveTimer));
   await Promise.all("oats nuts tools basil cloth wood tile window water berry lemon tap".split(" ").map(async (k) => {
     tex[k] = await loader.loadAsync("compact/" + k + ".webp");
     tex[k].colorSpace = T.SRGBColorSpace;
@@ -1363,15 +1382,13 @@ async function boot() {
   notice.remove();
   await progress;
   syncRanks();
-  const request = panel.dataset.request;
-  panel.onclick = null;
-  if (request === "map") atlas();
-  else if (request === "scores") rankings(true);
-  else home();
+  ready = true;
+  if (panel.dataset.request === "enter-map" && mode === "guide") atlas();
   requestAnimationFrame(frame);
 }
 boot().catch((e) => {
   panel.onclick = null;
+  if (!notice.isConnected) root.appendChild(notice);
   notice.textContent = renderer ? "\u8D44\u6E90\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5" : "\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u542F\u52A8 3D \u6E32\u67D3";
   panel.innerHTML = "<button>\u91CD\u65B0\u52A0\u8F7D</button>";
   panel.firstChild.onclick = () => location.reload();

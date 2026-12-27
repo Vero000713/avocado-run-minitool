@@ -108,7 +108,7 @@ function actions(label, cb) {
 function home() {
   page("home", '<button>开始游戏</button><button class="scores">\u{1F3C6} \u6392\u884C\u699C</button>', "home");
   panel.lastChild.hidden = rankDenied;
-  panel.firstChild.onclick = () => atlas();
+  panel.firstChild.onclick = showStartGuide;
   panel.lastChild.onclick = () => rankings(true);
 }
 function atlas(selected = unlocked(), from = selected) {
@@ -197,14 +197,10 @@ function comic(theme) {
   }
   return comicCache.get(theme);
 }
-function brief(theme = themeAt(0)) {
-  const goals = thresholds(level);
-  const route = mix();
-  const intro = [1, 3, 5].includes(level);
-  const title = "<h1>\u7B2C " + level + " \u5173 \xB7 " + names[level - 1] + "</h1><p>" + lengths[level - 1] + " \u7C73\u3000\u2605 " + goals.join(" / ") + "</p>";
+function levelComic(theme, lesson, intro) {
   const panels = intro ? lessons[theme].map((t, i) => '<figure style="background-position:' + i * 50 + "% " + theme * 100 / 3 + '%"><figcaption>' + t + "</figcaption></figure>").join("") : "";
-  page("book", title + (intro || level >= 7 ? "<article>" + panels + "</article>" : "") + (level === 1 ? "<p>\u5DE6\u624B\u6ED1\u52A8\u8F6C\u5411 \xB7 \u6BCF\u7C73 1 \u5206\uFF0C\u6BCF\u679A\u91D1\u5E01 10 \u5206</p>" : ""));
-  const article = panel.querySelector("article");
+  const article = document.createElement("article");
+  article.innerHTML = panels;
   if (intro) {
     const cells = article.querySelectorAll("figure"), image = comic(theme);
     if (theme === 1) cells[0].classList.add("duck");
@@ -224,20 +220,98 @@ function brief(theme = themeAt(0)) {
       });
     }).catch(() => comicCache.delete(theme));
   }
-  if (level === 7 || level === 8) {
-    panel.querySelector("article").insertAdjacentHTML("beforeend", '<div class="gateComic">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#6631b1" stroke="#39165b" stroke-width="5" d="M13 80V44a46 40 0 0 1 92 0v36Z"/>\n   <path fill="#b96aff" stroke="#ffe0ff" stroke-width="3" d="M23 80V44a36 31 0 0 1 72 0v36Z"/>\n   <path fill="#fff" d="M37 28h12l14 16-14 16H37l14-16zm21 0h12l14 16-14 16H58l14-16z"/>\n   <g stroke="#39250e" stroke-width="3" stroke-linecap="round">\n   <path d="M102 47l-15-7m40 6 13-13m-36 30-10 10m28-10 13 7" stroke-width="6"/>\n   <path fill="#ebf688" stroke="#395810" stroke-width="5" d="M99 30Q105 5 121 19Q130 26 132 46Q137 65 116 68Q83 70 99 30Z"/>\n   <circle cx="113" cy="53" r="10" fill="#ba5726"/><path d="M103 31v4m15-5v4m-9 5h4"/>\n   </g><path fill="#ffed68" d="M129 20l7-17 6 4zm5 4 14-10v7zM7 10l5 9 8 3-8 3-5 10-2-10-5-3 5-3z"/>\n   </svg><div><b>\u7D2B\u95E8\u52A0\u901F</b><br>\u7A7F\u8FC7\u7D2B\u95E8\u52A0\u901F<br>\u7A7F\u8FC7\u7EFF\u95E8\u6062\u590D\u5E38\u901F</div></div>');
+  if (lesson === 7 || lesson === 8) {
+    article.insertAdjacentHTML("beforeend", '<div class="gateComic">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#6631b1" stroke="#39165b" stroke-width="5" d="M13 80V44a46 40 0 0 1 92 0v36Z"/>\n   <path fill="#b96aff" stroke="#ffe0ff" stroke-width="3" d="M23 80V44a36 31 0 0 1 72 0v36Z"/>\n   <path fill="#fff" d="M37 28h12l14 16-14 16H37l14-16zm21 0h12l14 16-14 16H58l14-16z"/>\n   <g stroke="#39250e" stroke-width="3" stroke-linecap="round">\n   <path d="M102 47l-15-7m40 6 13-13m-36 30-10 10m28-10 13 7" stroke-width="6"/>\n   <path fill="#ebf688" stroke="#395810" stroke-width="5" d="M99 30Q105 5 121 19Q130 26 132 46Q137 65 116 68Q83 70 99 30Z"/>\n   <circle cx="113" cy="53" r="10" fill="#ba5726"/><path d="M103 31v4m15-5v4m-9 5h4"/>\n   </g><path fill="#ffed68" d="M129 20l7-17 6 4zm5 4 14-10v7zM7 10l5 9 8 3-8 3-5 10-2-10-5-3 5-3z"/>\n   </svg><div><b>\u7D2B\u95E8\u52A0\u901F</b><br>\u7A7F\u8FC7\u7D2B\u95E8\u52A0\u901F<br>\u7A7F\u8FC7\u7EFF\u95E8\u6062\u590D\u5E38\u901F</div></div>');
   }
-  if (level === 7 || level === 8) {
+  if (lesson === 7 || lesson === 8) {
     article.insertAdjacentHTML("beforeend", '<div class="gateComic tremor">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#af5029" d="M0 63l55-7 14 5-11 9 12 10H0zm150 0L92 56l-12 6 10 6-10 12h70"/>\n   <g fill="none" stroke="#722c19" stroke-width="4" stroke-linecap="round">\n   <path d="M37 20L21 34l12 3-13 14m90-32 16 9-8 7 14 10M48 42l-9 7m54-13 11 5"/>\n   <g transform="rotate(-13 70 36)"><path fill="#ebf688" stroke="#395810" stroke-width="5" d="M46 35Q56 5 70 6Q85 4 95 36Q104 58 70 60Q36 58 46 35Z"/>\n   <circle cx="70" cy="44" r="10" fill="#ba5726"/><path d="M55 21l5 4-5 2m29-6-5 4 5 2M67 30q3-5 6 0"/></g></g>\n   </svg><div><b>\u7A81\u53D1\u5730\u9707</b><br>\u7EA2\u8272\u8B66\u544A\u540E\u753B\u9762\u6643\u52A8<br>\u7167\u5E38\u63A7\u5236\u65B9\u5411</div></div>');
   }
-  if (level === 9) {
+  if (lesson === 9) {
     article.innerHTML = '<div class="gateComic fogLesson"><svg viewBox="0 0 150 95" aria-hidden="true">\n   <path d="M9 71L42 20H108L141 71Z" fill="#d69c62" stroke="#724429" stroke-width="3"/>\n   <path d="M26 45H124" stroke="#683519" stroke-width="9" stroke-linecap="round"/>\n   <rect x="42" y="32" width="66" height="26" rx="6" fill="#ffb752" stroke="#814116" stroke-width="4"/>\n   <path d="M27 80a16 16 0 1 1 4-31q4-19 26-13c8-25 47-24 49 5q17-3 21 12a14 14 0 1 1-2 27Z" fill="#f4fcff" stroke="#407698" stroke-width="4"/>\n   <path d="M44 66h28m8 0h19" stroke="#97cfe4" stroke-width="5" stroke-linecap="round"/></svg>\n   <div><b>\u8BB0\u5FC6\u96FE</b><br>\u5148\u8BB0\u4F4F\u524D\u65B9\u7684\u969C\u788D<br>\u96FE\u8D77\u540E\u51ED\u8BB0\u5FC6\u8EB2\u907F</div></div>';
   }
-  if (level >= 10) {
+  if (lesson >= 10) {
     article.innerHTML = '<div class="gateComic fogLesson"><svg viewBox="0 0 150 110" aria-hidden="true">\n   <path d="M16 19Q65 4 131 18L79 97 62 99Z" fill="#5596ba"/>\n   <g stroke-linecap="round" stroke-width="8" fill="none" stroke="#e7ffff">\n   <path d="M16 19Q72 39 131 18M32 41Q75 57 116 37M48 63Q75 73 100 58M59 81Q76 88 88 77"/></g>\n   <path d="M45 80H9l13-14M9 80l13 14M105 80h36l-13-14m13 14-13 14" fill="none" stroke="#933f17" stroke-width="6"/></svg>\n   <div><b>\u6A2A\u626B\u9F99\u5377\u98CE</b><br>\u770B\u51C6\u98CE\u67F1\u79FB\u52A8\u65B9\u5411<br>\u63D0\u524D\u6ED1\u5411\u7A7A\u4F4D</div></div>';
   }
-  if (article && article.querySelector(".gateComic")) panel.classList.add("gate-view");
-  actions("\u5F00\u59CB\u6311\u6218", startRun);
+  return article;
+}
+
+function controlsComic() {
+  const article = document.createElement("article");
+  article.className = "controls-comic";
+  const drawings = ["jump", "roll", "slide"].map(id => {
+    const button = document.getElementById(id);
+    return '<div class="action-art action-art-' + id + '">' + button.innerHTML + '<span>' + button.getAttribute('aria-label') + '</span></div>';
+  });
+  article.innerHTML = `
+    <div class="comic-frame">
+      <h3>左手移动</h3><div class="steer-demo"><img src="compact/hero.webp" alt="">
+      <div class="steer-art" aria-hidden="true"><span>‹</span><i></i><span>›</span></div></div>
+      <p>按住滑块<br>左右拖动来换道</p>
+    </div>
+    <div class="comic-frame">
+      <h3>右手动作</h3>
+      <div class="action-art-row">${drawings.join("")}</div>
+      <p>点一下，做对应动作</p>
+    </div>`;
+  return article;
+}
+
+function comicPager(pages) {
+  if (!pages.length) return;
+  const viewer = document.createElement("div");
+  viewer.className = "comic-viewer";
+  viewer.innerHTML = '<h2 aria-live="polite"></h2><div class="comic-page"></div>';
+  const pagination = document.createElement("div");
+  pagination.className = "comic-pagination";
+  pagination.innerHTML = '<button type="button">上一页</button><output aria-live="polite"></output><button type="button">下一页</button>';
+  const [prev, count, next] = pagination.children;
+  let current = 0;
+  function show() {
+    const [title, article] = pages[current];
+    viewer.firstChild.textContent = title;
+    const slot = viewer.lastChild;
+    slot.textContent = "";
+    slot.appendChild(article);
+    count.textContent = (current + 1) + " / " + pages.length;
+    prev.disabled = current === 0;
+    next.disabled = current === pages.length - 1;
+    panel.classList.toggle("gate-view", !!article.querySelector(".gateComic"));
+  }
+  prev.onclick = () => {if (current > 0) {current--;show()}};
+  next.onclick = () => {if (current + 1 < pages.length) {current++;show()}};
+  panel.appendChild(viewer);
+  if (pages.length > 1) panel.appendChild(pagination);
+  show();
+}
+
+function showStartGuide(enterMap = () => atlas()) {
+  page("guide", '<div class="start-guide-card"><button type="button" class="guide-close" aria-label="关闭操作漫画，进入地图">×</button><h1>双手怎么操作</h1></div>');
+  const card = panel.firstElementChild;
+  card.appendChild(controlsComic());
+  card.firstElementChild.onclick = enterMap;
+}
+
+function brief(theme = themeAt(0)) {
+  const title = "<h1>第 " + level + " 关 · " + names[level - 1] + "</h1><p>" +
+    lengths[level - 1] + " 米　★ " + thresholds(level).join(" / ") + "</p>";
+  page("book", title);
+  const intro = [1, 3, 5].includes(level);
+  const pages = [];
+  if (intro || level >= 7) pages.push(["本关提示", levelComic(theme, level, intro)]);
+  comicPager(pages);
+  actions("开始挑战", startRun);
+}
+
+function pauseComics() {
+  page("pause", "<h1>暂停</h1><p>第 " + level + " 关 · " + names[level - 1] + "</p>");
+  const pages = [["双手怎么操作", controlsComic()]];
+  const theme = themeAt(distance);
+  pages.push(["当前场景 · " + places[theme], levelComic(theme, 0, true)]);
+  if (level >= 7) pages.push(["加速门与地震", levelComic(theme, 7, false)]);
+  if (level >= 9) pages.push(["记忆雾", levelComic(theme, 9, false)]);
+  if (level >= 10) pages.push(["横扫龙卷风", levelComic(theme, 10, false)]);
+  comicPager(pages);
+  actions("继续", resume);
 }
 function resume() {
   panel.hidden = true;
@@ -260,7 +334,9 @@ function startRun() {
   render();
 }
 function result(won) {
-  if (!won && window.stopRunMusic) window.stopRunMusic();
+  if (mode === "result") return;
+  if (window.stopRunMusic) window.stopRunMusic();
+  if (window.playGameEffect) window.playGameEffect(won ? "win" : "fail");
   const points = score(), n = level, prior = unlocked(), count = stars(n, points);
   if (won) {
     profile.best[n - 1] = Math.max(points, profile.best[n - 1] || 0);
