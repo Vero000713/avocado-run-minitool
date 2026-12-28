@@ -14,18 +14,14 @@ let pendingWrite = Promise.resolve();
 async function readProfile() {
   try {
     const bridge = window.xhs;
-    if (!bridge) {
-      saved = false;
-      return;
-    }
-    const sdk = bridge.miniTool;
-    const options = bridge.launchOptions || sdk && typeof sdk.getLaunchOptions === "function" && await sdk.getLaunchOptions();
+    const sdk = bridge && bridge.miniTool;
+    const options = bridge && (bridge.launchOptions || sdk && typeof sdk.getLaunchOptions === "function" && await sdk.getLaunchOptions());
     const version = Math.floor(Number(options && options.miniToolEnv && options.miniToolEnv.buildVersion) / 1e3);
-    if (!version) {
+    if (bridge && !version) {
       saved = false;
       return;
     }
-    if (version < 9460) {
+    if (!bridge || version < 9460) {
       profileStore = { read: () => localStorage.getItem(saveKey), write: (data) => localStorage.setItem(saveKey, data) };
     } else if (sdk && typeof sdk.getStorage === "function" && typeof sdk.setStorage === "function") {
       profileStore = {
