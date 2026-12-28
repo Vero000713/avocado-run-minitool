@@ -200,27 +200,22 @@ function comic(theme) {
   return comicCache.get(theme);
 }
 function levelComic(theme, lesson, intro) {
-  const panels = intro ? lessons[theme].map((t, i) => '<figure style="background-position:' + i * 50 + "% " + theme * 100 / 3 + '%"><figcaption>' + t + "</figcaption></figure>").join("") : "";
   const article = document.createElement("article");
-  article.innerHTML = panels;
   if (intro) {
-    const cells = article.querySelectorAll("figure"), image = comic(theme);
-    if (theme === 1) cells[0].classList.add("duck");
-    (typeof image.decode === "function" ? image.decode() : new Promise((resolve, reject) => {
-      if (image.complete) {
-        if (image.naturalWidth) resolve();
-        else reject(Error("\u6F2B\u753B\u52A0\u8F7D\u5931\u8D25"));
-        return;
+    const source = comic(theme).src;
+    lessons[theme].forEach((text, index) => {
+      const frame = document.createElement("figure");
+      if (theme === 1 && index === 0) frame.className = "duck";
+      else {
+        frame.style.backgroundImage = 'url("' + source + '")';
+        frame.style.backgroundSize = "300% 100%";
+        frame.style.backgroundPosition = (index * 50) + "% center";
       }
-      image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", reject, { once: true });
-    })).then(() => {
-      cells.forEach((f) => {
-        if (f.classList.contains("duck")) return;
-        f.style.backgroundImage = 'url("' + image.src + '")';
-        f.style.backgroundSize = "300% 100%";
-      });
-    }).catch(() => comicCache.delete(theme));
+      const caption = document.createElement("figcaption");
+      caption.textContent = text;
+      frame.appendChild(caption);
+      article.appendChild(frame);
+    });
   }
   if (lesson === 7 || lesson === 8) {
     article.insertAdjacentHTML("beforeend", '<div class="gateComic">\n   <svg viewBox="0 0 150 80" aria-hidden="true">\n   <path fill="#6631b1" stroke="#39165b" stroke-width="5" d="M13 80V44a46 40 0 0 1 92 0v36Z"/>\n   <path fill="#b96aff" stroke="#ffe0ff" stroke-width="3" d="M23 80V44a36 31 0 0 1 72 0v36Z"/>\n   <path fill="#fff" d="M37 28h12l14 16-14 16H37l14-16zm21 0h12l14 16-14 16H58l14-16z"/>\n   <g stroke="#39250e" stroke-width="3" stroke-linecap="round">\n   <path d="M102 47l-15-7m40 6 13-13m-36 30-10 10m28-10 13 7" stroke-width="6"/>\n   <path fill="#ebf688" stroke="#395810" stroke-width="5" d="M99 30Q105 5 121 19Q130 26 132 46Q137 65 116 68Q83 70 99 30Z"/>\n   <circle cx="113" cy="53" r="10" fill="#ba5726"/><path d="M103 31v4m15-5v4m-9 5h4"/>\n   </g><path fill="#ffed68" d="M129 20l7-17 6 4zm5 4 14-10v7zM7 10l5 9 8 3-8 3-5 10-2-10-5-3 5-3z"/>\n   </svg><div><b>\u7D2B\u95E8\u52A0\u901F</b><br>\u7A7F\u8FC7\u7D2B\u95E8\u52A0\u901F<br>\u7A7F\u8FC7\u7EFF\u95E8\u6062\u590D\u5E38\u901F</div></div>');
