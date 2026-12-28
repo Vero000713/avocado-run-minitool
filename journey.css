@@ -128,3 +128,5 @@ main {
 .sheet .comment-invite{padding:20px 12px;text-align:center}
 .comment-invite button[hidden]{display:none!important}
 .comment-invite .invite-status{display:block;margin-top:6px;color:#ffe0a4}
+
+#effects #king{transform:translateY(-4vh)}
