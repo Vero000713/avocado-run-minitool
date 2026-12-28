@@ -1,7 +1,7 @@
 main.atlas-view{touch-action:pan-y}
 main.menu-view header{visibility:hidden}
 section.atlas{display:block;background:#55351b;touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.land{position:relative;width:100%;aspect-ratio:1/3;background:url(compact/map.webp) center/100% 100%,var(--path) center/100% 100%;isolation:isolate}
+.land{position:relative;width:100%;aspect-ratio:1/3;background:url(compact/map-hd.webp) center/100% 100%,var(--path) center/100% 100%;isolation:isolate}
 section button{font-size:var(--fit-11);font-weight:900;background:linear-gradient(#94a838,#455606);border:2px solid #fff2bb;padding:9px 22px;box-shadow:0 3px #753e13,0 6px 12px #49230b68;text-shadow:0 2px 3px #42200866}
 .land button{position:absolute;translate:-50% -50%;padding:0}
 .land .stage{width:18%;aspect-ratio:1.1;border-radius:50%;font:900 calc(10 * var(--cqw, 1vw)) Georgia;color:#fff6c5;box-shadow:inset 0 4px 6px #fff7,0 calc(1.3 * var(--cqw, 1vw)) #754310,0 calc(2 * var(--cqw, 1vw)) calc(2 * var(--cqw, 1vw)) #35120095}
@@ -10,13 +10,13 @@ section button{font-size:var(--fit-11);font-weight:900;background:linear-gradien
 .locked small{left:85%;font-size:calc(5 * var(--cqw, 1vw))}
 .land .current{background:linear-gradient(#fff180,#ff9e00);color:#693401;outline:3px solid #ffdc45;box-shadow:0 0 calc(8 * var(--cqw, 1vw)) calc(2 * var(--cqw, 1vw)) #ffeb71,0 5px #965200}
 .land .trial{background:radial-gradient(#9940cf,#45196a);color:#ffe47f;width:24%;border:4px solid #ffe299}
-.trial:before{content:'终极试炼 ∞';position:absolute;top:90%;left:50%;translate:-50%;white-space:nowrap;background:#662479;color:#ffefa7;font:bold calc(4.5 * var(--cqw, 1vw)) system-ui;border:2px solid #ffc43e;padding:3px 10px;border-radius:20px}
+
 .land .ranking{top:3%;left:81%;background:linear-gradient(#ffe785,#e88a19);color:#512807;padding:5px 10px;font-size:calc(4 * var(--cqw, 1vw))}
 .land img{position:absolute;width:16%;height:6%;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 4px 3px #4b290b69);animation:hop .7s infinite alternate ease-in-out}
 @keyframes hop{to{transform:translateY(-8%)}}
 .mapbar{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));height:0;display:grid;justify-items:center;z-index:3}
 .mapbar output{transform:translateY(-110%);background:#452708ec;color:#fff2cf;border-radius:28px;padding:9px 18px;white-space:nowrap;font-size:calc(4 * var(--cqw, 1vw))}
-section.sheet{background:linear-gradient(#421c0399,#381700af),url(compact/map.webp) center 95%/cover,var(--path) center 95%/cover;gap:1.2dvh;text-align:center;padding:2dvh 0;overflow:auto;touch-action:pan-y}
+section.sheet{background:linear-gradient(#421c0399,#381700af),url(compact/map-hd.webp) center 95%/cover,var(--path) center 95%/cover;gap:1.2dvh;text-align:center;padding:2dvh 0;overflow:auto;touch-action:pan-y}
 main.sheet-view{touch-action:pan-y}
 .sheet h1{font-size:var(--fit-12);color:#ffeb95}
 .sheet article{width:var(--fit-13);background:#fff1ce;border:3px solid #f7c36d;box-shadow:0 4px 14px #46210680;border-radius:16px;padding:calc(2 * var(--cqw, 1vw));display:grid;gap:5px}
@@ -36,7 +36,7 @@ section.home{background:linear-gradient(transparent 63%,#481e0036),url(compact/c
 .atlas .backhome{position:sticky;top:max(12px,env(safe-area-inset-top));margin:0 0 -50px 12px;display:block;z-index:2}
 .sheet .finalscore{font-size:var(--fit-16);color:#fff3a4;text-shadow:0 3px 5px #4f2108}
 .atlas .backhome{width:calc(17 * var(--cqw, 1vw));padding:5px 0;margin-left:calc(2 * var(--cqw, 1vw));margin-right:auto;font-size:calc(3.5 * var(--cqw, 1vw))}
-.land .trial:before{content:'终极试炼'}
+
 .land .ranking{font-size:calc(3.2 * var(--cqw, 1vw));left:86%;top:4%;padding:4px 7px}
 .land .stage:nth-of-type(n+10){font-size:calc(7.4 * var(--cqw, 1vw))}
 .land .stage.trial{width:21%}
@@ -121,3 +121,10 @@ main {
 .action-art-jump{left:79%;top:2px}
 .action-art-roll{left:38%;top:37px}
 .action-art-slide{left:21%;top:105px}
+
+.land .stage .stage-name{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);display:block;padding:3px 7px;border-radius:8px;border:1px solid #ffe6aa;background:#492b18eF;color:#fff5da;font:700 12px system-ui;line-height:1.2;white-space:nowrap;text-shadow:none;box-shadow:0 2px 5px #28130970}
+.land .stage.current .stage-name{background:#6b491d;border-color:#ffe694}
+
+.sheet .comment-invite{padding:20px 12px;text-align:center}
+.comment-invite button[hidden]{display:none!important}
+.comment-invite .invite-status{display:block;margin-top:6px;color:#ffe0a4}

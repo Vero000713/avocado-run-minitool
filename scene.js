@@ -727,12 +727,16 @@ function effectsHUD() {
   exitDoor.visible = sprintTime > 0 && remaining < 55;
   if (exitDoor.visible) exitDoor.position.z = -distance - remaining - 4.2;
 }
+const coinsPerBatch = 22;
+const coinSpacing = 3.2;
+const firstCoinAt = 5;
+
 function makeLoot() {
   buildSprint();
   makeSuper();
   const gold = standard(16757504, { roughness: 0.27, emissive: 7221760 });
   const disc = new T.CylinderGeometry(0.215, 0.215, 0.074, 24), rim = new T.TorusGeometry(0.181, 0.015, 6, 24);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < coinsPerBatch; i++) {
     const o2 = group();
     mesh(o2, disc, gold, 0, 0, 0).rotation.x = Math.PI / 2;
     mesh(o2, rim, flat(16772210), 0, 0, 0.045);
@@ -754,7 +758,7 @@ function resetLoot() {
   const crownAt = Math.round(lengths[level - 1] * 0.63);
   const blocked = (_a = mix()) == null ? void 0 : _a.sprints.some((m) => crownAt >= m - 1 && crownAt <= m + sprintLength + 1);
   loot.forEach((p, i) => {
-    p.at = p.power === "super" ? blocked ? Infinity : crownAt : p.power ? level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204 : startAt + 5 + (i - 1) * 3.2;
+    p.at = p.power === "super" ? blocked ? Infinity : crownAt : p.power ? level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204 : startAt + firstCoinAt + (i - 1) * coinSpacing;
     p.lane = p.power ? 0 : 1.38 * Math.sin(i * 0.51);
     p.arc = 0;
     p.taken = false;
@@ -766,7 +770,7 @@ function collect(dt) {
   magnet = magnet <= dt + 1e-9 ? 0 : magnet - dt;
   for (const p of loot) {
     if (p.at < distance - 2) {
-      p.at += p.power ? Infinity : 70.4;
+      p.at += p.power ? Infinity : coinsPerBatch * coinSpacing;
       p.lane = p.power ? 0 : 1.44 * Math.sin(p.at * 0.15);
       p.taken = false;
       const near = gates.find((g) => Math.abs(g.at - p.at) < 4 && g.kind % 6 === 1);

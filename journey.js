@@ -1,5 +1,5 @@
 const lengths = [800, 900, 800, 900, 800, 900, 800, 1100, 950, 1e3, 1500, 2e3];
-const names = ["\u9633\u5149\u53A8\u623F", "\u53A8\u623F\u5927\u4F5C\u6218", "\u5C0F\u9E2D\u6C34\u9053", "\u6F29\u6DA1\u6FC0\u6D41", "\u751C\u54C1\u4E50\u56ED", "\u7CD6\u679C\u8FF7\u9635", "\u53A8\u623F\u6C34\u9053", "\u751C\u871C\u6F02\u6D41", "\u7F8E\u98DF\u73AF\u6E38", "\u56DB\u5B63\u5FEB\u8DD1", "\u6781\u901F\u8FF7\u9014", "\u7EC8\u6781\u8BD5\u70BC"];
+const names = ["阳光厨房", "厨房夹突袭", "小鸭水道", "漩涡激流", "草莓蛋糕道", "糖杖迷阵", "厨房冲进水池", "水池甜品快线", "厨房雾中跑", "水池风暴线", "甜品急转场", "三景终极试炼"];
 const places = ["\u9633\u5149\u53A8\u623F", "\u6C34\u6C60\u5192\u9669", "\u751C\u54C1\u4E50\u56ED"];
 const lessons = [
   ["\u8DF3\u8FC7\u64C0\u9762\u6756", "\u6ED1\u94F2\u8EB2\u5200", "\u7FFB\u6EDA\u649E\u5F00\u9E21\u86CB"],
@@ -79,10 +79,17 @@ function unlocked() {
 }
 function thresholds(n) {
   const len = lengths[n - 1];
-  return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10];
+  const available = Math.ceil((len - firstCoinAt) / coinSpacing);
+  return [len, len + Math.ceil(available * 0.60) * 10, len + Math.ceil(available * 0.78) * 10];
 }
 function stars(n, points) {
-  return thresholds(n).filter((v) => points >= v).length;
+  return thresholds(n).filter(v => points >= v).length;
+}
+function earnedStars(n) {
+  const points = profile.best[n - 1] || 0;
+  if (Array.isArray(profile.earnedStars)) return profile.earnedStars[n - 1] || 0;
+  const len = lengths[n - 1];
+  return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10].filter(v => points >= v).length;
 }
 function page(state, content, style = "sheet") {
   release();
@@ -114,31 +121,27 @@ function home() {
 function atlas(selected = unlocked(), from = selected) {
   const limit = unlocked();
   if ([1, 3, 5].includes(limit)) comic((limit - 1) / 2);
-  page("map", '<div class="land"><button class="ranking">\u{1F3C6} \u6392\u884C\u699C</button></div><div class="mapbar"><output></output></div>', "atlas");
-  const land = panel.firstChild, out = panel.querySelector("output");
+  page("map", '<div class="land"><button class="ranking">\u{1F3C6} \u6392\u884C\u699C</button></div>', "atlas");
+  const land = panel.firstChild;
   land.firstChild.hidden = rankDenied;
   land.firstChild.onclick = () => rankings(false);
-  const mapArt = makeAtlasArt();
-  if (mapArt) {land.classList.add("rendered-atlas");land.insertBefore(mapArt, land.firstChild)}
   const back = document.createElement("button");
   back.className = "backhome";
   back.textContent = "\u2039 \u9996\u9875";
   back.onclick = home;
   panel.prepend(back);
-  function describe(n) {
-    out.textContent = n > limit ? "\u901A\u8FC7\u7B2C " + (n - 1) + " \u5173\u540E\u89E3\u9501" : "\u7B2C " + n + " \u5173 \xB7 " + names[n - 1] + (profile.best[n - 1] ? " \xB7 " + profile.best[n - 1] + " \u5206" : " \xB7 \u70B9\u51FB\u51FA\u53D1");
-  }
   coords.forEach(([a, b], i) => {
     const n = i + 1, btn = document.createElement("button");
     btn.className = "stage " + (n === 12 ? "trial " : "") + (n > limit ? "locked" : n === limit ? "current" : "");
     btn.style.cssText = "left:" + a + "%;top:" + b + "%";
-    btn.innerHTML = n + "<small>" + (n > limit ? "\u{1F512}" : "\u2605".repeat(stars(n, profile.best[i] || 0))) + "</small>";
-    btn.setAttribute("aria-label", "\u7B2C" + n + "\u5173 " + names[i]);
+    btn.innerHTML = n + "<small>" + (n > limit ? "\u{1F512}" : "\u2605".repeat(earnedStars(n))) + "</small>";
+    const nameplate = document.createElement("span");
+    nameplate.className = "stage-name";
+    nameplate.textContent = names[i];
+    btn.appendChild(nameplate);
+    btn.setAttribute("aria-label", "\u7B2C" + n + "\u5173 " + names[i] + (n > limit ? "，尚未解锁" : ""));
     btn.onclick = () => {
-      if (n > limit) {
-        describe(n);
-        return;
-      }
+      if (n > limit) return;
       level = n;
       brief();
     };
@@ -152,7 +155,6 @@ function atlas(selected = unlocked(), from = selected) {
     hero.style.left = a + (a > 56 ? -17 : 17) + "%";
     hero.style.top = b + "%";
     panel.scrollTop = land.offsetHeight * b / 100 - panel.clientHeight * 0.6;
-    describe(n);
   }
   locate(from);
   if (from !== selected) requestAnimationFrame(() => {
@@ -291,7 +293,55 @@ function showStartGuide(enterMap = () => atlas()) {
   card.firstElementChild.onclick = enterMap;
 }
 
+function showCommentInvite() {
+  page("comment-invite", '<div class="start-guide-card comment-invite"><h1>下一站，小鸭水道！</h1><p>前两关玩得怎么样？欢迎去评论区聊聊。</p><div class="actions"><button type="button">直接继续</button><button type="button">去评论</button></div><small class="invite-status" role="status"></small></div>');
+  const [continueButton, commentButton] = panel.querySelectorAll(".actions button");
+  const status = panel.querySelector(".invite-status");
+  const bridge = window.xhs;
+  const sdk = bridge && bridge.miniTool;
+  const env = bridge && bridge.launchOptions && bridge.launchOptions.miniToolEnv;
+  const version = Math.floor(Number(env && env.buildVersion) / 1000);
+  const supported = sdk && typeof sdk.interactionOpenApi === "function" && (!version || version >= 9490);
+  commentButton.hidden = !supported;
+  function rememberInvite() {
+    profile.level3InviteSeen = true;
+    persist();
+  }
+  continueButton.onclick = () => {
+    rememberInvite();
+    brief();
+  };
+  commentButton.onclick = async () => {
+    commentButton.disabled = true;
+    continueButton.disabled = true;
+    rememberInvite();
+    await pendingWrite;
+    try {
+      const result = await sdk.interactionOpenApi({
+        payload: {
+          action: "post_comment",
+          miniToolSnapshotInfo: JSON.stringify({page: "level-intro", level: 3})
+        },
+        saveToAlbum: false
+      });
+      if (result && result.routed) {
+        if (mode === "comment-invite") brief();
+        return;
+      }
+    } catch (error) {
+      // The invite stays optional even when the client declines the route.
+    }
+    status.textContent = "评论区暂时打不开，可以直接继续。";
+    commentButton.disabled = false;
+    continueButton.disabled = false;
+  };
+}
+
 function brief(theme = themeAt(0)) {
+  if (level === 3 && unlocked() >= 3 && !profile.level3InviteSeen && !profile.best[2]) {
+    showCommentInvite();
+    return;
+  }
   const title = "<h1>第 " + level + " 关 · " + names[level - 1] + "</h1><p>" +
     lengths[level - 1] + " 米　★ " + thresholds(level).join(" / ") + "</p>";
   page("book", title);
@@ -339,6 +389,10 @@ function result(won) {
   if (window.playGameEffect) window.playGameEffect(won ? "win" : "fail");
   const points = score(), n = level, prior = unlocked(), count = stars(n, points);
   if (won) {
+    if (!Array.isArray(profile.earnedStars)) {
+      profile.earnedStars = lengths.map((_, index) => earnedStars(index + 1));
+    }
+    profile.earnedStars[n - 1] = Math.max(profile.earnedStars[n - 1] || 0, count);
     profile.best[n - 1] = Math.max(points, profile.best[n - 1] || 0);
     if (n === 12) {
       profile.runs.push({ m: Math.floor(distance), score: points });

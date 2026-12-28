@@ -22,7 +22,7 @@ async function getRankSdk() {
 
 function rankTotals() {
   return lengths.reduce((totals, _, index) => {
-    const count = stars(index + 1, profile.best[index] || 0);
+    const count = earnedStars(index + 1);
     return [totals[0] + Number(count > 0), totals[1] + count];
   }, [0, 0]);
 }
