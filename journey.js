@@ -288,8 +288,32 @@ function showStartGuide(enterMap = () => atlas()) {
   card.firstElementChild.onclick = enterMap;
 }
 
+const commentDrafts = {
+  3: [
+    "牛油果跑进小鸭水道啦！你觉得厨房里哪个障碍最难躲？",
+    "下一站是小鸭水道！一路换道躲水柱，感觉手指都在跑酷。",
+    "小黄鸭看着这么乖，居然是路障。牛油果快跑越玩越上头！"
+  ],
+  6: [
+    "甜品区到了！草莓蛋糕和糖杖，你觉得哪个更难躲？",
+    "糖杖从头顶过去的那一下真爽！牛油果快跑的滑铲太好玩了。",
+    "甜品区看着像来吃点心，一开跑才发现还得练反应。这关我想再来一遍！"
+  ],
+  9: [
+    "下一站是记忆雾！紫门加速和地震，你更怕哪个？",
+    "前面有障碍，雾一起来就看不见了。记住位置再躲过去，这个设计好有意思。",
+    "刚适应了紫门加速，又跑进记忆雾。每关都有点新花样，越跑越想看下一关！"
+  ]
+};
+
 function showCommentInvite() {
-  page("comment-invite", '<div class="start-guide-card comment-invite"><h1>下一站，小鸭水道！</h1><p>前两关玩得怎么样？欢迎去评论区聊聊。</p><div class="actions"><button type="button">直接继续</button><button type="button">去评论</button></div><small class="invite-status" role="status"></small></div>');
+  const stage = level;
+  const drafts = commentDrafts[stage];
+  const draft = drafts[Math.floor(Math.random() * drafts.length)];
+  page("comment-invite", '<div class="start-guide-card comment-invite"><h1></h1><img class="invite-shot" alt="本关游戏截图"><div class="actions"><button type="button">直接继续</button><button type="button">去评论</button></div><small class="invite-status" role="status"></small></div>');
+  panel.querySelector("h1").textContent = "下一站，" + names[stage - 1] + "！";
+  const screenshot = panel.querySelector(".invite-shot");
+  screenshot.src = "compact/comment-" + stage + ".jpg";
   const [continueButton, commentButton] = panel.querySelectorAll(".actions button");
   const status = panel.querySelector(".invite-status");
   const bridge = window.xhs;
@@ -299,7 +323,8 @@ function showCommentInvite() {
   const supported = sdk && typeof sdk.interactionOpenApi === "function" && (!version || version >= 9490);
   commentButton.hidden = !supported;
   function rememberInvite() {
-    profile.level3InviteSeen = true;
+    if (!profile.commentInvitesSeen) profile.commentInvitesSeen = {};
+    profile.commentInvitesSeen[stage] = true;
     persist();
   }
   continueButton.onclick = () => {
@@ -308,19 +333,33 @@ function showCommentInvite() {
   };
   commentButton.onclick = async () => {
     commentButton.disabled = true;
-    continueButton.disabled = true;
+    status.textContent = "正在打开评论区…";
     rememberInvite();
+    const payload = {
+      action: "post_comment",
+      content: draft,
+      miniToolSnapshotInfo: JSON.stringify({page: "level-intro", level: stage})
+    };
+    if (screenshot.complete && screenshot.naturalWidth && typeof sdk.writeTempFile === "function") {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = screenshot.naturalWidth;
+        canvas.height = screenshot.naturalHeight;
+        canvas.getContext("2d").drawImage(screenshot, 0, 0);
+        const file = await sdk.writeTempFile({data: canvas.toDataURL("image/jpeg", 0.88)});
+        if (file && file.filePath) {
+          payload.media_bean = [{media_type: "image", cover_image_url: file.filePath}];
+        }
+      } catch (error) {
+        // Open the text draft if the client cannot attach the screenshot.
+      }
+    }
     await pendingWrite;
+    if (!commentButton.isConnected) return;
     try {
-      const result = await sdk.interactionOpenApi({
-        payload: {
-          action: "post_comment",
-          miniToolSnapshotInfo: JSON.stringify({page: "level-intro", level: 3})
-        },
-        saveToAlbum: false
-      });
+      const result = await sdk.interactionOpenApi({payload, saveToAlbum: false});
       if (result && result.routed) {
-        if (mode === "comment-invite") brief();
+        if (commentButton.isConnected) brief();
         return;
       }
     } catch (error) {
@@ -328,12 +367,13 @@ function showCommentInvite() {
     }
     status.textContent = "评论区暂时打不开，可以直接继续。";
     commentButton.disabled = false;
-    continueButton.disabled = false;
   };
 }
 
 function brief(theme = themeAt(0)) {
-  if (level === 3 && unlocked() >= 3 && !profile.level3InviteSeen && !profile.best[2]) {
+  const seen = profile.commentInvitesSeen && profile.commentInvitesSeen[level];
+  const legacySeen = level === 3 && profile.level3InviteSeen;
+  if (commentDrafts[level] && unlocked() >= level && !seen && !legacySeen && !profile.best[level - 1]) {
     showCommentInvite();
     return;
   }

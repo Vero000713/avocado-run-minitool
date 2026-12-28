@@ -136,3 +136,5 @@ main nav{--action-size:56px;width:calc(29 * var(--cqw, 1vw));height:calc(29 * va
 main nav button,main nav #jump{width:var(--action-size);height:var(--action-size);translate:none;margin-left:calc(-.5 * var(--action-size));margin-top:calc(-.5 * var(--action-size));touch-action:none}
 main nav button::before{content:"";position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:50%;pointer-events:auto}
 @media (min-width:380px){main nav{--action-size:62px}}
+
+.sheet .comment-invite .invite-shot{display:block;width:auto;height:175px;max-height:30vh;margin:0 auto 8px;border:2px solid #ffe3a7;border-radius:12px}
