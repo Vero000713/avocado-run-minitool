@@ -1266,6 +1266,10 @@ function step(dt) {
     action = "";
     age = 0;
   }
+  if (bufferedAction) {
+    if (time > bufferedAction.expires) clearBufferedAction();
+    else if (!lift && !vy && !action) act(bufferedAction.id);
+  }
   gates.forEach((g) => updateGate(g, true));
   checkWind();
 }
@@ -1281,18 +1285,36 @@ function pause() {
 }
 document.querySelector("#pause").onclick = pause;
 const buttons = [...document.querySelectorAll("nav button")];
+let bufferedAction = null;
+function clearBufferedAction() {
+  bufferedAction = null;
+}
 function act(id) {
   var _a;
-  if (mode !== "play" || lift || vy || action) return;
+  if (mode !== "play") return;
+  if (lift || vy || action) {
+    bufferedAction = {id, expires: time + 0.18};
+    return;
+  }
+  clearBufferedAction();
   if (id === "jump") return jump();
   action = id;
   age = 0;
   (_a = window.playGameEffect) == null ? void 0 : _a.call(window, id);
 }
 buttons.forEach((b) => {
-  b.onpointerdown = () => act(b.id);
+  if (window.PointerEvent) {
+    b.onpointerdown = event => {
+      if (event.button === 0) act(b.id);
+    };
+  } else {
+    b.addEventListener("touchstart", event => {
+      event.preventDefault();
+      act(b.id);
+    }, {passive: false});
+  }
   b.onclick = (e) => {
-    if (!e.detail) act(b.id);
+    if (!e.detail || !window.PointerEvent) act(b.id);
   };
 });
 const stick = document.querySelector("#stick");

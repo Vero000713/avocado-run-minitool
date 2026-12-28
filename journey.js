@@ -91,6 +91,7 @@ function earnedStars(n) {
   return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10].filter(v => points >= v).length;
 }
 function page(state, content, style = "sheet") {
+  clearBufferedAction();
   release();
   keys.clear();
   mode = state;
@@ -365,6 +366,7 @@ function resume() {
   last = performance.now();
 }
 function startRun() {
+  clearBufferedAction();
   if (window.restartRunMusic) window.restartRunMusic();
   for (const item of sections.values()) retire(item);
   sections.clear();
