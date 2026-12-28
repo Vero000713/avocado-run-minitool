@@ -752,13 +752,31 @@ function makeLoot() {
   mesh(o, new T.TorusGeometry(0.61, 0.018, 6, 40), flat(16770183), 0, 0, 0);
   loot.push({ o, power: true });
 }
+// Keep pickups outside obstacle geometry and leave space to change lanes.
+let pickupHazards = [];
+function safePickup(at, padding) {
+  return !pickupHazards.some(hazard => Math.abs(hazard.at - at) < padding)
+    && !storms.some(wind => Math.abs(wind - at) < padding);
+}
+function powerPosition(target, isCrown) {
+  const route = mix();
+  for (let offset = 0; offset <= 140; offset += 2) {
+    for (const at of [target + offset, target - offset]) {
+      if (at < 28 || at > lengths[level - 1] - 12 || !safePickup(at, 10)) continue;
+      if (isCrown && route && route.sprints.some(start => at >= start - 5 && at <= start + sprintLength + 5)) continue;
+      return at;
+    }
+  }
+  return Infinity;
+}
 function resetLoot() {
-  var _a;
   shield = coins = magnet = 0;
-  const crownAt = Math.round(lengths[level - 1] * 0.63);
-  const blocked = (_a = mix()) == null ? void 0 : _a.sprints.some((m) => crownAt >= m - 1 && crownAt <= m + sprintLength + 1);
+  const crownAt = level === 1 ? 118 : Math.round(lengths[level - 1] * 0.63);
+  const magnetAt = level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204;
   loot.forEach((p, i) => {
-    p.at = p.power === "super" ? blocked ? Infinity : crownAt : p.power ? level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204 : startAt + firstCoinAt + (i - 1) * coinSpacing;
+    p.at = p.power === "super" ? powerPosition(crownAt, true)
+      : p.power ? powerPosition(magnetAt, false) : startAt + firstCoinAt + (i - 1) * coinSpacing;
+    while (!p.power && !safePickup(p.at, 2.8)) p.at += coinsPerBatch * coinSpacing;
     p.lane = p.power ? 0 : 1.38 * Math.sin(i * 0.51);
     p.arc = 0;
     p.taken = false;
@@ -771,14 +789,9 @@ function collect(dt) {
   for (const p of loot) {
     if (p.at < distance - 2) {
       p.at += p.power ? Infinity : coinsPerBatch * coinSpacing;
-      p.lane = p.power ? 0 : 1.44 * Math.sin(p.at * 0.15);
+      while (!p.power && !safePickup(p.at, 2.8)) p.at += coinsPerBatch * coinSpacing;
+      p.lane = p.power ? 0 : 1.3 * Math.sin(p.at * 0.12);
       p.taken = false;
-      const near = gates.find((g) => Math.abs(g.at - p.at) < 4 && g.kind % 6 === 1);
-      if (near && near.kind < 18) p.lane = -near.side * 1.52;
-    }
-    if (!p.taken && p.at - distance < 65 && themeAt(p.at) === 1) {
-      const obstacle = poolHazards.find((e) => Math.abs(e.at - p.at) <= 6);
-      if (obstacle) p.lane = -obstacle.side * 1.72;
     }
     const d = p.at - distance;
     if (p.at >= lengths[level - 1] || p.taken || Math.abs(d) > 0.66) continue;
@@ -1090,7 +1103,6 @@ const routes = [
   [0, 2, 3, 4, -1, 5, -2, 0, 3, 1, -0, 4, 5, 3, -1, 2, 4, 3, 0, 1, 5, -2, 3, 4, 1, 0]
 ];
 let itinerary = [];
-let poolHazards = [];
 function resetCourse() {
   var _a;
   const zone = themeAt(0);
@@ -1115,7 +1127,7 @@ function resetCourse() {
       lastMist = e.at;
     }
   }
-  poolHazards = itinerary.filter((e) => e.kind === 7 || e.kind === 9 || e.kind === 11);
+  pickupHazards = itinerary.slice();
 }
 function placeCourse() {
   var _a;
@@ -1134,7 +1146,6 @@ function schedule(reset = false) {
   if (reset) {
     warning = quake = quakeIndex = sprintEnd = sprintTime = 0;
     nextSprint = (_b = (_a = mix()) == null ? void 0 : _a.sprints[0]) != null ? _b : Infinity;
-    resetLoot();
     horizon = startAt;
     recent.length = 0;
     for (const g of gates) {
@@ -1147,6 +1158,7 @@ function schedule(reset = false) {
   }
   if (reset) {
     resetCourse();
+    resetLoot();
     collect(0);
   }
   placeCourse();
@@ -1385,7 +1397,6 @@ async function boot() {
   render();
   notice.remove();
   await progress;
-  syncRanks();
   ready = true;
   if (panel.dataset.request === "enter-map" && mode === "guide") atlas();
   requestAnimationFrame(frame);

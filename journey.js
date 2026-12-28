@@ -1,4 +1,4 @@
-const lengths = [800, 900, 800, 900, 800, 900, 800, 1100, 950, 1e3, 1500, 2e3];
+const lengths = [600, 1000, 600, 1000, 600, 1000, 800, 1100, 950, 1e3, 1500, 2e3];
 const names = ["阳光厨房", "厨房夹突袭", "小鸭水道", "漩涡激流", "草莓蛋糕道", "糖杖迷阵", "厨房冲进水池", "水池甜品快线", "厨房雾中跑", "水池风暴线", "甜品急转场", "三景终极试炼"];
 const places = ["\u9633\u5149\u53A8\u623F", "\u6C34\u6C60\u5192\u9669", "\u751C\u54C1\u4E50\u56ED"];
 const lessons = [
@@ -79,8 +79,7 @@ function unlocked() {
 }
 function thresholds(n) {
   const len = lengths[n - 1];
-  const available = Math.ceil((len - firstCoinAt) / coinSpacing);
-  return [len, len + Math.ceil(available * 0.60) * 10, len + Math.ceil(available * 0.78) * 10];
+  return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10];
 }
 function stars(n, points) {
   return thresholds(n).filter(v => points >= v).length;
@@ -88,7 +87,7 @@ function stars(n, points) {
 function earnedStars(n) {
   const points = profile.best[n - 1] || 0;
   if (Array.isArray(profile.earnedStars)) return profile.earnedStars[n - 1] || 0;
-  const len = lengths[n - 1];
+  const len = n <= 6 ? (n % 2 ? 800 : 900) : lengths[n - 1];
   return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10].filter(v => points >= v).length;
 }
 function page(state, content, style = "sheet") {
@@ -395,7 +394,6 @@ function result(won) {
       profile.runs.length = Math.min(10, profile.runs.length);
     }
     persist();
-    syncRanks();
   }
   const advance = unlocked() > prior;
   page("result", "<h1>" + (won ? "\u95EF\u5173\u6210\u529F\uFF01" : "\u518D\u8BD5\u4E00\u6B21\uFF01") + "</h1>" + (won ? '<div class="stars">' + "\u2605".repeat(count) + "\u2606".repeat(3 - count) + "</div>" : '<img alt="\u725B\u6CB9\u679C\u6CE5" width="412" height="331" style="height:auto;aspect-ratio:412/331" src="' + document.getElementById("mashAsset").src + '">') + '<div class="finalscore">' + points + " \u5206</div><p>" + (won ? advance ? "\u7B2C " + (n + 1) + " \u5173\u5DF2\u89E3\u9501" : "\u6311\u6218\u6210\u529F" : cause) + (saved ? "" : "<br>\u5B58\u6863\u4E0D\u53EF\u7528") + "</p>", won ? "sheet win" : "sheet");
