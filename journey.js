@@ -115,6 +115,11 @@ function home() {
   panel.lastChild.onclick = () => rankings(true);
 }
 function atlas(selected = unlocked(), from = selected) {
+  if (!mapReady) {
+    page("map-loading", '<h1>正在加载地图…</h1><button type="button">返回首页</button>');
+    panel.firstElementChild.onclick = home;
+    return;
+  }
   const limit = unlocked();
   if ([1, 3, 5].includes(limit)) comic((limit - 1) / 2);
   page("map", '<div class="land"><button class="ranking">\u{1F3C6} \u6392\u884C\u699C</button></div>', "atlas");
@@ -162,7 +167,7 @@ function atlas(selected = unlocked(), from = selected) {
 }
 function rankings(fromHome = false) {
   const totals = rankTotals();
-  page("rank", '<h1>排行榜</h1><p>本机进度 · 已通关 ' + totals[0] + ' 关 · ' + totals[1] + ' 星</p><div class="rank-tabs"></div><div class="records"></div><button class="rank-back"></button>');
+  page("rank", '<div class="rank-top"><button type="button" class="rank-back"></button><h1>排行榜</h1><div class="rank-progress">本机进度 · ' + totals[0] + ' 关 · ' + totals[1] + ' 星</div><div class="rank-tabs"></div></div><div class="rank-list"><div class="records"></div></div>', "sheet rank-page");
   const tabs = panel.querySelector('.rank-tabs');
   const back = panel.querySelector('.rank-back');
   back.textContent = fromHome ? '返回首页' : '返回地图';
@@ -172,7 +177,9 @@ function rankings(fromHome = false) {
     const list = document.createElement('div');
     list.className = 'records';
     list.setAttribute('aria-live', 'polite');
-    panel.replaceChild(list, panel.querySelector('.records'));
+    const viewport = panel.querySelector('.rank-list');
+    viewport.replaceChild(list, viewport.firstElementChild);
+    viewport.scrollTop = 0;
     showRankBoard(index, list);
   }
   rankBoards.forEach((board, index) => {
@@ -277,11 +284,11 @@ function comicPager(pages) {
   show();
 }
 
-function showStartGuide(enterMap = () => atlas()) {
+function showStartGuide() {
   page("guide", '<div class="start-guide-card"><button type="button" class="guide-close" aria-label="关闭操作漫画，进入地图">×</button><h1>双手怎么操作</h1></div>');
   const card = panel.firstElementChild;
   card.appendChild(controlsComic());
-  card.firstElementChild.onclick = enterMap;
+  card.firstElementChild.onclick = () => atlas();
 }
 
 const commentDrafts = {

@@ -1377,24 +1377,11 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
+let mapReady = false;
 async function boot() {
   if (!renderer) throw Error("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u542F\u52A8 3D \u6E32\u67D3");
-  let ready = false;
-  const enterMap = () => {
-    if (ready) atlas();
-    else {
-      panel.dataset.request = "enter-map";
-      const close = panel.querySelector(".guide-close");
-      if (close) {
-        close.disabled = true;
-        close.setAttribute("aria-label", "地图加载中");
-        close.textContent = "…";
-      }
-    }
-  };
   panel.onclick = null;
   home();
-  panel.firstChild.onclick = () => showStartGuide(enterMap);
   let saveTimer;
   const progress = Promise.race([
     readProfile(),
@@ -1402,11 +1389,19 @@ async function boot() {
       saveTimer = setTimeout(resolve, 2400);
     })
   ]).then(() => clearTimeout(saveTimer));
-  await Promise.all("oats nuts tools basil cloth wood tile window water berry lemon tap".split(" ").map(async (k) => {
+  const textures = Promise.all("oats nuts tools basil cloth wood tile window water berry lemon tap".split(" ").map(async (k) => {
     tex[k] = await loader.loadAsync("compact/" + k + ".webp");
     tex[k].colorSpace = T.SRGBColorSpace;
     if (tex[k].image.width * tex[k].image.height < 3e5) renderer.initTexture(tex[k]);
   }));
+  let textureTimer;
+  try {
+    await Promise.race([textures, new Promise((_, reject) => {
+      textureTimer = setTimeout(() => reject(Error("地图资源加载超时")), 12000);
+    })]);
+  } finally {
+    clearTimeout(textureTimer);
+  }
   prepare();
   avocado();
   waterSet();
@@ -1419,8 +1414,9 @@ async function boot() {
   render();
   notice.remove();
   await progress;
-  ready = true;
-  if (panel.dataset.request === "enter-map" && mode === "guide") atlas();
+  mapReady = true;
+  if (mode === "map-loading") atlas();
+  else if (mode === "home") home();
   requestAnimationFrame(frame);
 }
 boot().catch((e) => {

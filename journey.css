@@ -138,3 +138,14 @@ main nav button::before{content:"";position:absolute;top:-4px;right:-4px;bottom:
 @media (min-width:380px){main nav{--action-size:62px}}
 
 .sheet .comment-invite .invite-shot{display:block;width:auto;height:175px;max-height:30vh;margin:0 auto 8px;border:2px solid #ffe3a7;border-radius:12px}
+
+.start-guide-card .guide-close{min-width:44px;min-height:44px;z-index:2;touch-action:manipulation}
+.sheet.rank-page{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;padding:0;gap:0;background-color:#59391f}
+.rank-top{flex:none;background:linear-gradient(#3c5125,#26391b);color:#fff3cb;text-align:center;padding:12px 12px 13px;position:relative}
+.rank-top .rank-back{display:inline-block;position:absolute;left:10px;top:10px;font-size:12px;min-height:36px;padding:0 10px}
+.rank-top h1{margin:6px 0 7px;font-size:24px}
+.rank-progress{font-size:12px;margin-bottom:10px}
+.rank-top .rank-tabs button{min-height:38px;font-size:14px}
+.rank-list{flex:1 1 0;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px;background:#fbecce}
+.rank-page .rank-list .records{width:100%;max-height:none;overflow:visible;margin:0;color:#513216;box-shadow:none}
+.rank-page .records>div{min-height:48px;padding:8px 10px;border-bottom:1px solid #e1c69b}
