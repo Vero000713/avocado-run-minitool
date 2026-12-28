@@ -1,5 +1,5 @@
-const lengths = [600, 1000, 600, 1000, 600, 1000, 800, 1100, 950, 1e3, 1500, 2e3];
-const names = ["阳光厨房", "厨房夹突袭", "小鸭水道", "漩涡激流", "草莓蛋糕道", "糖杖迷阵", "厨房冲进水池", "水池甜品快线", "厨房雾中跑", "水池风暴线", "甜品急转场", "三景终极试炼"];
+const lengths = [600, 800, 600, 800, 600, 800, 800, 800, 800, 800, 1000, 1200];
+const names = ["阳光厨房", "厨房夹突袭", "小鸭水道", "漩涡激流", "草莓蛋糕道", "糖杖迷阵", "紫门加速", "震动甜品桥", "穿越记忆雾", "横扫龙卷风", "风雾换场", "极速风暴试炼"];
 const places = ["\u9633\u5149\u53A8\u623F", "\u6C34\u6C60\u5192\u9669", "\u751C\u54C1\u4E50\u56ED"];
 const lessons = [
   ["\u8DF3\u8FC7\u64C0\u9762\u6756", "\u6ED1\u94F2\u8EB2\u5200", "\u7FFB\u6EDA\u649E\u5F00\u9E21\u86CB"],
@@ -87,7 +87,7 @@ function stars(n, points) {
 function earnedStars(n) {
   const points = profile.best[n - 1] || 0;
   if (Array.isArray(profile.earnedStars)) return profile.earnedStars[n - 1] || 0;
-  const len = n <= 6 ? (n % 2 ? 800 : 900) : lengths[n - 1];
+  const len = [800, 900, 800, 900, 800, 900, 800, 1100, 950, 1000, 1500, 2000][n - 1];
   return [len, Math.round(len * 0.18) * 10, Math.round(len * 0.25) * 10].filter(v => points >= v).length;
 }
 function page(state, content, style = "sheet") {

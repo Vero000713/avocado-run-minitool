@@ -441,11 +441,11 @@ const startAt = 0;
 const sprintLength = 360, quakeDuration = 4;
 const mixed = [
   { zones: [0, 1], cuts: [390], spacing: 27, sprints: [145], quakes: [572] },
-  { zones: [1, 2], cuts: [530], spacing: 25, sprints: [570], quakes: [235, 935] },
-  { zones: [0, 1, 2], cuts: [315, 630], spacing: 24, sprints: [325], quakes: [185, 548] },
-  { zones: [1, 2, 0], cuts: [330, 660], spacing: 23, sprints: [365], quakes: [175, 505, 843], winds: [94, 287, 474, 793, 935] },
-  { zones: [2, 0, 1], cuts: [500, 995], spacing: 22, sprints: [115, 842], quakes: [203, 559, 934, 1310], winds: [66, 180, 361, 565, 746, 913, 1097, 1270, 1425] },
-  { zones: [0, 1, 2, 0, 2, 1], cuts: [330, 660, 990, 1320, 1650], spacing: 21, sprints: [85, 565, 1035, 1520], quakes: [195, 451, 764, 1045, 1340, 1620, 1840], winds: [151, 282, 406, 538, 694, 812, 948, 1105, 1244, 1370, 1491, 1610, 1740, 1850, 1940] }
+  { zones: [1, 2], cuts: [370], spacing: 27, sprints: [390], quakes: [185, 555] },
+  { zones: [0, 1, 2], cuts: [270, 530], spacing: 26, sprints: [295], quakes: [110, 475] },
+  { zones: [1, 2, 0], cuts: [260, 540], spacing: 25, sprints: [300], quakes: [145, 495, 680], winds: [92, 225, 420, 599, 740] },
+  { zones: [2, 0, 1], cuts: [315, 650], spacing: 24, sprints: [372], quakes: [175, 558, 820], winds: [72, 253, 410, 611, 754, 924] },
+  { zones: [0, 1, 2, 0, 2, 1], cuts: [195, 390, 590, 790, 990], spacing: 23, sprints: [100, 645], quakes: [170, 415, 680, 905, 1080], winds: [74, 245, 370, 495, 626, 748, 870, 1018, 1140] }
 ];
 function mix() {
   return mixed[level - 7];
