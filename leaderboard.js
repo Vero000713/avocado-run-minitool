@@ -1,5 +1,5 @@
-const rankBoards = [{title:'通关数', unit:'关'}, {title:'累计星星', unit:'星'}];
-const rankAccepted = [0, 0];
+const rankBoards = [{title:'基础篇星星榜', unit:'星', id:3}, {title:'进阶篇星星榜', unit:'星', id:4}, {title:'无尽积分榜', unit:'分', id:5}];
+const rankAccepted = [0, 0, 0];
 const rankCache = new Map();
 let rankDenied = false;
 let rankQueue = Promise.resolve();
@@ -20,9 +20,10 @@ async function getRankSdk() {
   return rankSdk;
 }
 
-function rankTotals() {
-  return lengths.reduce((totals, _, index) => {
-    const count = earnedStars(index + 1);
+function rankTotals(index = 0) {
+  const stages = index === 0 ? basicLevels : advancedLevels;
+  return stages.reduce((totals, stage) => {
+    const count = earnedStars(stage);
     return [totals[0] + Number(count > 0), totals[1] + count];
   }, [0, 0]);
 }
@@ -33,15 +34,15 @@ function disableRank() {
 }
 
 function syncRanks() {
-  const totals = rankTotals();
+  const totals = [rankTotals(0)[1], rankTotals(1)[1], profile.endlessBest || 0];
   rankQueue = rankQueue.then(async () => {
-    if (!totals[0]) return;
+    if (!totals.some(Boolean)) return;
     const sdk = await getRankSdk();
     if (!sdk) return;
     for (let i = 0; i < totals.length; i++) {
       if (totals[i] <= rankAccepted[i]) continue;
       try {
-        const result = await sdk.submitScore({board:i + 1, score:totals[i]});
+        const result = await sdk.submitScore({board:rankBoards[i].id, score:totals[i]});
         rankAccepted[i] = Math.max(totals[i], Number(result && result.score) || 0);
         rankCache.delete(i);
       } catch (error) {
@@ -63,7 +64,9 @@ async function showRankBoard(index, list) {
   const sdk = await getRankSdk();
   if (!list.isConnected) return;
   if (!sdk) {
-    list.textContent = '当前只显示本机进度';
+    list.textContent = index === 2
+      ? '本机最高 ' + (profile.endlessBest || 0) + ' 分'
+      : '本机累计 ' + rankTotals(index)[1] + ' 星' ;
     return;
   }
   try {
@@ -73,7 +76,7 @@ async function showRankBoard(index, list) {
       const delays = [500, 1000, 2000];
       for (let attempt = 0; ; attempt++) {
         try {
-          const result = await sdk.getRankList({board:index + 1, period:'all'});
+          const result = await sdk.getRankList({board:meta.id, period:'all'});
           if (!Array.isArray(result.data)) throw Error('排行榜返回异常');
           rows = result.data;
           rankCache.set(index, {rows,time:Date.now()});

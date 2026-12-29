@@ -133,6 +133,8 @@ function prepare() {
   prefabs.lid = new T.CylinderGeometry(0.47, 0.47, 0.065, 28);
   mat.lid = standard(13074496, { map: tex.wood });
 }
+const laneSpacing = 1.72;
+const lanePaint = flat(0xffe4ac, { transparent: true, opacity: 0.45, depthWrite: false });
 const span = 15, sections = /* @__PURE__ */ new Map();
 let seed = Math.floor(Math.random() * 1e6), distance = 0, paused = false;
 function randomAt(n) {
@@ -162,6 +164,11 @@ function makeSection(i) {
   world.add(group2);
   sections.set(i, group2);
   floor(group2, wet ? mat.water : theme === 1 ? mat.dark : mat.wood, 0, 0, -8, 4.82, 16.005);
+  for (const side of [-1, 1]) {
+    for (const z of [-2, -6, -10, -14]) {
+      floor(group2, lanePaint, side * laneSpacing / 2, 0.004, z, 0.045, 2.6);
+    }
+  }
   const ceiling = floor(group2, mat.ceiling, 0, 7.97, -8, 14, 16.02);
   ceiling.rotation.x = Math.PI / 2;
   for (const z of [-3, -11]) {
@@ -317,7 +324,9 @@ function render() {
   renderer.render(world, camera);
   for (const [node, base] of fadedNodes) node.material = base;
   fadedNodes.length = 0;
-  document.querySelector("strong").textContent = Math.floor(distance) + (" / " + lengths[level - 1] + " m");
+  document.querySelector("strong").textContent = level === endlessLevel
+    ? "已跑 " + Math.floor(distance) + " 米"
+    : "距终点 " + Math.max(0, Math.ceil(lengths[level - 1] - distance)) + " 米";
 }
 const group = (parent = world) => {
   const o = new T.Group();
@@ -333,7 +342,7 @@ const rod = (o, m, x2, y, z, len, r) => {
   return a;
 };
 const metal = standard(15197667, { metalness: 0.24, roughness: 0.24 }), cream = standard(16770227), green = standard(4345881);
-let x = 0, lift = 0, time = 0, vy = 0, move = 0, tilt = 0, neutral = null, drag = null, mode = "loading", cause = "", last = 0;
+let x = 0, lift = 0, time = 0, vy = 0, move = 0, tilt = 0, neutral = null, drag = null, mode = "loading", cause = null, last = 0;
 const legs = [], gates = [], panel = document.querySelector("section"), keys = /* @__PURE__ */ new Set();
 let actor, body, shade;
 function speckle(color, n) {
@@ -435,29 +444,34 @@ function poseRunner() {
     if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
   });
 }
-const labels = ["\u64C0\u9762\u6756", "\u53A8\u623F\u5939", "\u83DC\u5200", "\u9505\u94F2", "\u6EDA\u52A8\u9E21\u86CB", "\u6253\u86CB\u5668", "\u6D77\u7EF5", "\u6C34\u67F1", "\u9EC4\u74DC\u62F1\u5708", "\u5C0F\u9EC4\u9E2D", "\u6CE1\u6CAB\u5899", "\u6F29\u6DA1", "\u5976\u6CB9\u86CB\u7CD5", null, "\u7CD6\u6756", "\u9A6C\u5361\u9F99", "\u5DE7\u514B\u529B\u5899", "\u5F39\u8DF3\u7CD6", "\u70BD\u70ED\u70E4\u9053", "\u5F39\u8DF3\u5410\u53F8", "\u5410\u53F8\u5939", "\u5DE7\u514B\u529B\u5410\u53F8", "\u9EC4\u6CB9\u6ED1\u9053", "\u5410\u53F8\u5F39\u7C27"];
 let level = 1;
 const startAt = 0;
-const sprintLength = 360, quakeDuration = 4;
+const sprintLength = 205, quakeDuration = 4;
 const mixed = [
-  { zones: [0, 1], cuts: [390], spacing: 27, sprints: [145], quakes: [572] },
-  { zones: [1, 2], cuts: [370], spacing: 27, sprints: [390], quakes: [185, 555] },
-  { zones: [0, 1, 2], cuts: [270, 530], spacing: 26, sprints: [295], quakes: [110, 475] },
-  { zones: [1, 2, 0], cuts: [260, 540], spacing: 25, sprints: [300], quakes: [145, 495, 680], winds: [92, 225, 420, 599, 740] },
-  { zones: [2, 0, 1], cuts: [315, 650], spacing: 24, sprints: [372], quakes: [175, 558, 820], winds: [72, 253, 410, 611, 754, 924] },
-  { zones: [0, 1, 2, 0, 2, 1], cuts: [195, 390, 590, 790, 990], spacing: 23, sprints: [100, 645], quakes: [170, 415, 680, 905, 1080], winds: [74, 245, 370, 495, 626, 748, 870, 1018, 1140] }
+  { zones: [0, 1], cuts: [245], spacing: 33, sprints: [91], quakes: [] },
+  { zones: [1, 2], cuts: [250], spacing: 32, sprints: [], quakes: [132, 375] },
+  { zones: [0, 1, 2], cuts: [160, 335], spacing: 31, sprints: [], quakes: [] },
+  { zones: [1, 2, 0], cuts: [190, 395], spacing: 30, sprints: [], quakes: [307], winds: [92, 245, 481] },
+  { zones: [2, 0, 1], cuts: [185, 390], spacing: 29, sprints: [205], quakes: [55, 465], winds: [155, 410, 535] },
+  { zones: [0, 1, 2, 1], cuts: [150, 305, 460], spacing: 28, sprints: [173], quakes: [440], winds: [88, 374, 517] },
+  { zones: [1, 0, 2, 1], cuts: [180, 395, 600], spacing: 27, sprints: [185, 573], quakes: [45, 425], winds: [88, 417, 554, 761] },
+  { zones: [2, 1, 0, 2], cuts: [185, 386, 590], spacing: 26, sprints: [213, 569], quakes: [55, 435], winds: [73, 164, 413, 531, 752] },
+  { zones: [0, 1, 2, 0, 1], cuts: [185, 385, 610, 810], spacing: 25, sprints: [211, 637], quakes: [55, 490], winds: [72, 161, 409, 561, 840, 945] },
+  { zones: [1, 2, 0, 1, 2, 0], cuts: [156, 325, 496, 665, 825], spacing: 24, sprints: [174, 502], quakes: [35, 770], winds: [71, 138, 351, 443, 691, 788, 862, 964] }
 ];
 function mix() {
-  return mixed[level - 7];
+  return mixed[courseNumber() - 7];
 }
+const endlessSectionLength = 300;
 function themeAt(d) {
-  if (level <= 6) return Math.floor((level - 1) / 2);
+  if (level === endlessLevel) return Math.max(0, Math.floor(d / endlessSectionLength)) % 3;
+  if (courseNumber() <= 6) return Math.floor((courseNumber() - 1) / 2);
   const { cuts, zones } = mix();
   return zones[cuts.filter((v) => d >= v).length];
 }
 let storms = [], vortex;
 function windX(at, t) {
-  return 1.78 * Math.sin(at * 1.37 + t * 2 * Math.PI / [2.55, 2.28, 2.05][level - 10]);
+  return 1.78 * Math.sin(at * 1.37 + t * 2 * Math.PI / Math.max(1.7, 2.55 - (courseNumber() - 10) * 0.15));
 }
 function makeVortex() {
   const base = group();
@@ -504,7 +518,7 @@ function checkWind() {
   if (shield) return;
   for (const at of storms) {
     if (Math.abs(distance - at) < 0.67 && Math.abs(x - windX(at, time)) < 0.69) {
-      cause = "\u9F99\u5377\u98CE";
+      cause = "wind";
       mode = "over";
       return;
     }
@@ -516,11 +530,11 @@ function buildMixed() {
     const list = routes[zone * 2 + 1], end = cuts[index] || lengths[level - 1];
     let at = (cuts[index - 1] || 0) + 23;
     for (let i = 0; at < end - 16; i++) {
-      const id = list[(i + (level - 7) * 3 + index) % list.length];
+      const id = list[(i + (courseNumber() - 7) * 3 + index) % list.length];
       const kind = 6 * zone + Math.abs(id);
       const sprint = sprints.find((v) => Math.abs(v - at) < 13);
       if (sprint) at = sprint + 25;
-      const gap = sprints.some((m) => at >= m && at < m + sprintLength) ? kind % 6 === 3 ? 39 : level <= 8 ? 32 : level === 9 ? 31 : 30 : kind % 6 === 3 ? Math.max(27, spacing) : kind === 4 ? Math.max(24, spacing) : spacing;
+      const gap = sprints.some((m) => at >= m && at < m + sprintLength) ? kind % 6 === 3 ? 39 : courseNumber() <= 8 ? 32 : courseNumber() === 9 ? 31 : 30 : kind % 6 === 3 ? Math.max(27, spacing) : kind === 4 ? Math.max(24, spacing) : spacing;
       if (at + Math.max(16, gap - 3) >= end) break;
       if (kind !== 13) itinerary.push({ kind, at, side: id < 0 || Object.is(id, -0) ? -1 : 1 });
       at += gap;
@@ -604,7 +618,7 @@ function sweetHit(g, d, check) {
   if (!check || Math.abs(d) > 0.56) return;
   if (k === 12 && lift < 0.88 || k === 14 && !(action === "slide" && weight() > 0.73) || k === 16 || k === 17 && lift < 1.12) {
     if (!shield) {
-      cause = labels[k];
+      cause = k;
       mode = "over";
     }
   }
@@ -715,7 +729,19 @@ function updateSprint(dt) {
     sprintTime = sprintEnd - distance;
   }
 }
+function advancedMechanismHint() {
+  const stage = advancedLevels.indexOf(level);
+  if (stage === 0 && nextSprint - distance <= 32 && nextSprint > distance) return "紫门会加速，绿门恢复常速！";
+  if (stage === 1 && quakeIndex === 0 && mix().quakes[0] - distance <= 32) return "红色预警后，跑道会震动！";
+  if (stage === 2 && firstMistAt - distance >= 27 && firstMistAt - distance <= 48) return "先记住障碍，迷雾马上来了！";
+  if (stage === 3 && storms[0] - distance <= 35 && storms[0] > distance) return "龙卷风会左右移动，提前换到空道！";
+  return "";
+}
 function effectsHUD() {
+  const hint = document.getElementById("hint");
+  const intro = advancedMechanismHint();
+  hint.hidden = !intro || mode !== "play";
+  if (intro && hint.textContent !== intro) hint.textContent = intro;
   document.getElementById("quakeAlert").hidden = warning <= 0 || mode !== "play";
   const d = nextSprint - distance;
   sprintDoor.position.z = Number.isFinite(d) ? -nextSprint - 4.2 : 0;
@@ -730,6 +756,13 @@ function effectsHUD() {
 const coinsPerBatch = 22;
 const coinSpacing = 3.2;
 const firstCoinAt = 5;
+const coinLanePattern = [0, -1, 0, 1];
+
+function coinLane(at) {
+  const slot = Math.round((at - startAt - firstCoinAt) / coinSpacing);
+  const segment = Math.floor(Math.max(0, slot) / 3);
+  return coinLanePattern[segment % coinLanePattern.length] * laneSpacing;
+}
 
 function makeLoot() {
   buildSprint();
@@ -771,13 +804,13 @@ function powerPosition(target, isCrown) {
 }
 function resetLoot() {
   shield = coins = magnet = 0;
-  const crownAt = level === 1 ? 118 : Math.round(lengths[level - 1] * 0.63);
-  const magnetAt = level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204;
+  const crownAt = level === endlessLevel ? 190 : level === 1 ? 118 : Math.round(lengths[level - 1] * 0.63);
+  const magnetAt = level === endlessLevel ? 375 : level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204;
   loot.forEach((p, i) => {
     p.at = p.power === "super" ? powerPosition(crownAt, true)
       : p.power ? powerPosition(magnetAt, false) : startAt + firstCoinAt + (i - 1) * coinSpacing;
     while (!p.power && !safePickup(p.at, 2.8)) p.at += coinsPerBatch * coinSpacing;
-    p.lane = p.power ? 0 : 1.38 * Math.sin(i * 0.51);
+    p.lane = p.power ? 0 : coinLane(p.at);
     p.arc = 0;
     p.taken = false;
   });
@@ -790,7 +823,7 @@ function collect(dt) {
     if (p.at < distance - 2) {
       p.at += p.power ? Infinity : coinsPerBatch * coinSpacing;
       while (!p.power && !safePickup(p.at, 2.8)) p.at += coinsPerBatch * coinSpacing;
-      p.lane = p.power ? 0 : 1.3 * Math.sin(p.at * 0.12);
+      p.lane = p.power ? 0 : coinLane(p.at);
       p.taken = false;
     }
     const d = p.at - distance;
@@ -952,7 +985,7 @@ function waterHit(g, d, check) {
   const hit = kind === 6 ? Math.abs(d) < 0.54 && lift < 0.64 : kind === 7 ? Math.abs(d) < 0.95 && side * x > -1.28 : kind === 9 ? Math.abs(d) < 1.02 && Math.abs(x) < 1.42 : kind === 8 ? Math.abs(d) < 0.4 && !(action === "slide" && weight() > 0.73) : kind === 10 ? Math.abs(d) < 0.55 : kind === 11 ? lift < 0.45 && Math.hypot(x - o.position.x, d) < whirlpool.radius - whirlpool.margin : false;
   if (hit) {
     if (!shield) {
-      cause = labels[kind];
+      cause = kind;
       mode = "over";
     }
   }
@@ -1089,7 +1122,19 @@ function gate(kind, at, side = 1) {
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 let slip = 0;
 const cruise = (m) => 13 + 8 * (1 - Math.exp(-m / 220));
-const speed = () => 0.9025 * (cruise(distance) + (slip ? 4 : 0)) * (sprintTime > 0 ? 1.55 : 1);
+function stagePace(n) {
+  const previousLevel = n > 6 ? n - 1 : n;
+  return n === 6 ? 1.08 : n === 1 ? 0.80 : previousLevel <= 6 && previousLevel % 2 ? 0.86 : 0.9025;
+}
+function speed() {
+  const track = stageTrack(level);
+  const thirdStage = track.at(-2);
+  const fasterStage = track !== advancedLevels &&
+    (level === track.at(-1) || (track !== basicTracks[0] && level === thirdStage));
+  const pace = level === endlessLevel ? Math.min(1.42, 0.92 + distance / 2500) :
+    fasterStage ? stagePace(thirdStage) * 1.12 : stagePace(level);
+  return pace * (cruise(distance) + (slip ? 4 : 0)) * (sprintTime > 0 ? 1.55 : 1);
+}
 let horizon = 0;
 const recent = [];
 const routes = [
@@ -1103,27 +1148,69 @@ const routes = [
   [0, 2, 3, 4, -1, 5, -2, 0, 3, 1, -0, 4, 5, 3, -1, 2, 4, 3, 0, 1, 5, -2, 3, 4, 1, 0]
 ];
 let itinerary = [];
+let firstMistAt = Infinity;
+let endlessSection = 0;
+function extendEndlessCourse() {
+  pickupHazards = pickupHazards.filter(hazard => hazard.at >= distance - 10);
+  while (endlessSection * endlessSectionLength < distance + 500) {
+    const start = endlessSection * endlessSectionLength;
+    const zone = endlessSection % 3;
+    const layouts = routes[zone * 2 + 1];
+    const gap = Math.max(22, 35 - endlessSection);
+    for (let i = 0, at = start + 30; at < start + endlessSectionLength - 24; i++, at += gap) {
+      const id = layouts[(endlessSection * 3 + i) % layouts.length];
+      const kind = zone * 6 + Math.abs(id);
+      if (kind === 13) continue;
+      const gate = {at, kind, side: id < 0 ? -1 : 1};
+      itinerary.push(gate);
+      pickupHazards.push(gate);
+    }
+    endlessSection++;
+  }
+}
 function resetCourse() {
   var _a;
   const zone = themeAt(0);
-  let at = level % 2 ? 26 : 22;
+  let at = courseNumber() % 2 ? 32 : 27;
   itinerary = [];
-  if (level >= 7) buildMixed();
+  firstMistAt = Infinity;
+  if (level === endlessLevel) {
+    endlessSection = 0;
+    pickupHazards = [];
+    storms = [];
+    extendEndlessCourse();
+    return;
+  }
+  if (level === 7) {
+    itinerary = [12, 14, 16, 12, 14, 16].map((kind, i) => ({at: 29 + i * 28, kind, side: 1}));
+  } else if (level <= 3) {
+    const layouts = [
+      [[29,0],[69,2],[109,0],[150,2],[178,0]],
+      [[33,4],[75,2],[114,1],[155,4],[202,0],[245,2],[275,4]],
+      [[33,0],[78,4],[120,2],[162,0],[208,1],[253,4]]
+    ];
+    itinerary = layouts[level - 1].map(([at, kind]) => ({at, kind, side:1}));
+  } else if (level === 6) {
+    itinerary = [9, 7, 10, 8, 11, 6, 7, 10, 11, 8, 9, 10].map((kind, i) => (
+      {at: 28 + i * 22, kind, side: i % 2 ? -1 : 1}
+    ));
+  } else if (courseNumber() >= 7) buildMixed();
   else for (let i = 0; at < lengths[level - 1] - 16; i++) {
-    const seq = routes[level - 1], id = seq[i % seq.length];
+    const seq = routes[courseNumber() - 1], id = seq[i % seq.length];
     const kind = zone * 6 + Math.abs(id);
     if (at + (kind === 19 || kind === 23 ? 33 : 16) > lengths[level - 1]) break;
     if (kind !== 13) itinerary.push({ kind, at, side: id < 0 || Object.is(id, -0) ? -1 : 1 });
-    at += level % 2 ? 28 : kind % 6 === 3 ? 29 : [24, 22, 23, 24][i % 4];
+    at += courseNumber() % 2 ? 28 : kind % 6 === 3 ? 29 : [24, 22, 23, 24][i % 4];
   }
   storms = ((_a = mix()) == null ? void 0 : _a.winds) || [];
   itinerary = itinerary.filter((e) => !storms.some((m) => Math.abs(m - e.at) < (e.kind === 4 ? 34 : 25)));
-  if (level >= 9) {
+  if (courseNumber() >= 9) {
     let lastMist = -Infinity;
     for (const e of itinerary) {
       if (e.at < 85 || e.at - lastMist < 240 || ![0, 2, 8, 10, 12, 14, 16].includes(e.kind)) continue;
       if (mix().quakes.some((q) => e.at > q - 15 && e.at < q + 120) || mix().sprints.some((m) => Math.abs(e.at - m) < 40 || Math.abs(e.at - m - sprintLength) < 40)) continue;
       e.misty = true;
+      firstMistAt = Math.min(firstMistAt, e.at);
       lastMist = e.at;
     }
   }
@@ -1161,6 +1248,7 @@ function schedule(reset = false) {
     resetLoot();
     collect(0);
   }
+  if (level === endlessLevel) extendEndlessCourse();
   placeCourse();
 }
 function updateGate(g, check) {
@@ -1208,12 +1296,12 @@ function updateGate(g, check) {
     for (const [i, e] of g.row.entries()) {
       const lane = (i - 1) * 1.48;
       const near = Math.abs(x - lane) < 0.91;
-      if (check && near && Math.abs(depth) < 0.94 && (shield || action === "roll" && weight() > 0.68)) e.struck = at;
+
       const kicked = e.struck === at;
       const k = kicked ? clamp((0.94 - depth) / 4) : 0;
       e.rotation.set(a + i * 1.4, 0, k * 6);
       e.position.set(lane + (Math.sign(lane) || side) * k * 3, Math.hypot(0.71 * Math.cos(e.rotation.x), 0.51 * Math.sin(e.rotation.x)) + Math.sin(k * Math.PI) * 1.3, 0);
-      if (!kicked && near && Math.abs(depth) < 0.68 && lift < e.position.y * 2 - 0.07) hit = true;
+      if (!kicked && near && Math.abs(depth) < 0.68 && lift < .86) hit = true;
     }
     g.spill.position.set(side * 0.68, 0, depth - d - 1.45);
     g.spill.scale.set(1.64, 1, 1.22);
@@ -1226,18 +1314,83 @@ function updateGate(g, check) {
   }
   if (check && hit) {
     if (!shield) {
-      cause = labels[kind];
+      cause = kind;
       mode = "over";
     }
   }
 }
+const taughtObstacles = new Set();
+const obstacleControls = [
+  "jump", "stick", "slide", null, "jump", "stick",
+  "jump", "stick", "slide", "stick", "roll", "stick",
+  "jump", null, "slide", null, "roll", "jump"
+];
+const actionGuide = document.createElement("div");
+actionGuide.className = "run-action-guide";
+actionGuide.hidden = true;
+actionGuide.setAttribute("role", "status");
+root.appendChild(actionGuide);
+let guideTarget = null;
+let guideUntil = 0;
+
+function clearActionGuide() {
+  if (guideTarget) guideTarget.classList.remove("guide-control");
+  guideTarget = null;
+  actionGuide.hidden = true;
+}
+
+let swipeLane = 0;
+let trainingWait = null;
+const trainingPassed = new Set();
+
+const hasPractice = () => level <= 2 || level === 4 || level === 7;
+
+function updateActionGuide() {
+  if (!hasPractice()) return;
+  if (guideTarget && distance > guideUntil) clearActionGuide();
+  if (guideTarget) return;
+  const pace = speed();
+  const next = trainingWait || gates.find(gate => {
+    const id = obstacleControls[gate.kind];
+    const ahead = gate.at - distance;
+    const lookAhead = level === 1 ? 8 : pace * (id === "stick" ? 0.72 : 0.42);
+    return id && !taughtObstacles.has(gate.at) && ahead > 0 && ahead <= lookAhead;
+  });
+  if (!next) return;
+  const id = obstacleControls[next.kind];
+  taughtObstacles.add(next.at);
+  guideTarget = document.getElementById(id);
+  guideUntil = next.at + 2;
+  const dodgeDirection = id === "stick" ? (next.side > 0 ? "left" : "right") : null;
+  actionGuide.dataset.direction = dodgeDirection || id;
+  const hazard = {1:"夹子", 5:"搅蛋器", 7:"水柱", 9:"小黄鸭", 11:"漩涡"}[next.kind];
+  const instructions = {jump:"上滑跳跃", slide:"下滑滑铲", roll:"点左下角撞击", stick:(dodgeDirection === "left" ? "左" : "右") + "滑躲" + hazard};
+  actionGuide.innerHTML = '<span class="gesture-label">' + instructions[id] + '</span>' + gestureMotion(dodgeDirection || id);
+  actionGuide.hidden = false;
+}
+
+function upcomingPractice() {
+  if (!hasPractice()) return null;
+  return gates.find(gate => {
+    const id = obstacleControls[gate.kind];
+    const ahead = gate.at - distance;
+    const stopAhead = level === 1 ? 3.4 : speed() * (id === "stick" ? 0.55 : 0.4);
+    return id && ahead > 0 && ahead <= stopAhead && !trainingPassed.has(gate.at);
+  });
+}
 function step(dt) {
   var _a;
+  if (trainingWait) return;
+  const practice = upcomingPractice();
+  if (practice && !lift && !vy && !action) {
+    trainingWait = practice;
+    return;
+  }
   time += dt;
   slip = Math.max(0, slip - dt);
-  const control = drag != null ? drag : keys.size ? Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft")) : tilt;
-  move += (control - move) * (1 - Math.exp(-dt * (slip ? 1.8 : 17)));
-  x = clamp(x + move * dt * 7.6, -1.88, 1.88);
+  const targetX = swipeLane * laneSpacing;
+  x += (targetX - x) * (1 - Math.exp(-dt * 19));
+  move = (targetX - x) * 2.5;
   distance = Math.min(lengths[level - 1], distance + dt * speed());
   updateSprint(dt);
   schedule();
@@ -1291,7 +1444,15 @@ function clearBufferedAction() {
 }
 function act(id) {
   var _a;
-  if (mode !== "play") return;
+  if (mode !== "play" || (id === "roll" && themeAt(distance) === 0)) return;
+  if (trainingWait) {
+    if (obstacleControls[trainingWait.kind] !== id) return;
+    trainingPassed.add(trainingWait.at);
+    trainingWait = null;
+  } else if (hasPractice() && !lift && !vy && !action) {
+    const upcoming = gates.find(g => g.at > distance && g.at - distance <= 5 && obstacleControls[g.kind] === id);
+    if (upcoming) trainingPassed.add(upcoming.at);
+  }
   if (lift || vy || action) {
     bufferedAction = {id, expires: time + 0.18};
     return;
@@ -1317,42 +1478,74 @@ buttons.forEach((b) => {
     if (!e.detail || !window.PointerEvent) act(b.id);
   };
 });
-const stick = document.querySelector("#stick");
-let touchId = null;
-function steer(v) {
-  drag = v;
-  stick.firstElementChild.style.transform = "translateX(" + v * 100 + "%)";
-  stick.setAttribute("aria-valuenow", Math.round(v * 100));
+let swipe = null;
+function release() { swipe = null; }
+function beginSwipe(id, x, y, target) {
+  if (mode !== "play" || swipe || target.closest("button")) return;
+  swipe = {id, x, y, used:false};
 }
-function release() {
-  touchId = null;
-  steer(null);
-}
-stick.onpointermove = (e) => {
-  if (touchId !== e.pointerId) return;
-  const r = stick.getBoundingClientRect();
-  steer(clamp((e.clientX - r.left - r.width / 2) / (r.width / 3), -1, 1));
-};
-stick.onpointerdown = (e) => {
-  if (touchId !== null || mode !== "play") return;
-  touchId = e.pointerId;
-  stick.setPointerCapture(touchId);
-  stick.onpointermove(e);
-};
-stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = (e) => {
-  if (e.pointerId === touchId) release();
-};
-addEventListener("keydown", (e) => {
-  if (!e.repeat && e.code === "ArrowDown") act("slide");
-  if (!e.repeat && e.code === "KeyX") act("roll");
-  if (e.code === "Space" && mode === "play") {
-    e.preventDefault();
-    act("jump");
+function changeLane(direction) {
+  if (trainingWait) {
+    if (obstacleControls[trainingWait.kind] !== "stick" || direction === trainingWait.side) return;
+    const nextLane = clamp(swipeLane + direction, -1, 1);
+    swipeLane = nextLane;
+    if (nextLane !== -trainingWait.side) {
+      return;
+    }
+    trainingPassed.add(trainingWait.at);
+    trainingWait = null;
+    return;
   }
-  if (e.code.startsWith("Arrow")) keys.add(e.code);
-  if (e.code === "Escape") pause();
+  swipeLane = clamp(swipeLane + direction, -1, 1);
+}
+function moveSwipe(id, x, y) {
+  if (!swipe || id !== swipe.id || swipe.used || mode !== "play") return;
+  const dx = x - swipe.x, dy = y - swipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 23) return;
+  swipe.used = true;
+  if (Math.abs(dx) > Math.abs(dy)) changeLane(Math.sign(dx));
+  else act(dy < 0 ? "jump" : "slide");
+}
+if (window.PointerEvent) {
+  root.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    beginSwipe(e.pointerId, e.clientX, e.clientY, e.target);
+    if (swipe && swipe.id === e.pointerId) root.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener("pointermove", e => moveSwipe(e.pointerId, e.clientX, e.clientY));
+  root.addEventListener("pointerup", e => {
+    moveSwipe(e.pointerId, e.clientX, e.clientY);
+    if (swipe && swipe.id === e.pointerId) release();
+  });
+  ["pointercancel","lostpointercapture"].forEach(type => root.addEventListener(type,e=>{
+    if (swipe && swipe.id === e.pointerId) release();
+  }));
+} else {
+  root.addEventListener("touchstart", e => {
+    const t=e.changedTouches[0];beginSwipe(t.identifier,t.clientX,t.clientY,e.target);
+  }, {passive:true});
+  root.addEventListener("touchmove", e => {
+    if (!swipe) return;
+    e.preventDefault();
+    Array.from(e.changedTouches).forEach(t=>moveSwipe(t.identifier,t.clientX,t.clientY));
+  }, {passive:false});
+  for (const type of ["touchend", "touchcancel"]) {
+    root.addEventListener(type, e => {
+      if (swipe && Array.from(e.changedTouches).some(t => t.identifier === swipe.id)) release();
+    });
+  }
+}
+addEventListener("keydown", e => {
+  if (e.code === "Escape") {pause();return;}
+  if (mode !== "play" || e.repeat) return;
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyX"].indexOf(e.code) < 0) return;
+  e.preventDefault();
+  if (e.code === "ArrowLeft") changeLane(-1);
+  if (e.code === "ArrowRight") changeLane(1);
+  if (e.code === "ArrowUp" || e.code === "Space") act("jump");
+  if (e.code === "ArrowDown") act("slide");
+  if (e.code === "KeyX") act("roll");
 });
-addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => {
   keys.clear();
   drag = null;
@@ -1368,6 +1561,10 @@ function frame(t) {
       dt -= delta;
     }
     render();
+    if (mode === "play") {
+      if (courseNumber() >= 7) root.classList.toggle("no-impact", themeAt(distance) === 0);
+      updateActionGuide();
+    }
     if (mode === "over") result(false);
   } else if (mode === "finish") {
     finishAge += dt;
@@ -1377,7 +1574,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-let mapReady = false;
+let mapReady = false, pendingStart = null;
 async function boot() {
   if (!renderer) throw Error("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u542F\u52A8 3D \u6E32\u67D3");
   panel.onclick = null;
@@ -1415,8 +1612,10 @@ async function boot() {
   notice.remove();
   await progress;
   mapReady = true;
-  if (mode === "map-loading") atlas();
+  if (pendingStart?.isConnected) startRun();
+  else if (mode === "map-loading") atlas();
   else if (mode === "home") home();
+  pendingStart = null;
   requestAnimationFrame(frame);
 }
 boot().catch((e) => {
