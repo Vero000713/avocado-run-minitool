@@ -449,15 +449,15 @@ const startAt = 0;
 const sprintLength = 205, quakeDuration = 4;
 const mixed = [
   { zones: [0, 1], cuts: [245], spacing: 33, sprints: [91], quakes: [] },
-  { zones: [1, 2], cuts: [250], spacing: 32, sprints: [], quakes: [132, 375] },
+  { zones: [1, 2], cuts: [250], spacing: 32, sprints: [], quakes: [132, 355] },
   { zones: [0, 1, 2], cuts: [160, 335], spacing: 31, sprints: [], quakes: [] },
   { zones: [1, 2, 0], cuts: [190, 395], spacing: 30, sprints: [], quakes: [307], winds: [92, 245, 481] },
-  { zones: [2, 0, 1], cuts: [185, 390], spacing: 29, sprints: [205], quakes: [55, 465], winds: [155, 410, 535] },
+  { zones: [2, 0, 1], cuts: [185, 390], spacing: 29, sprints: [205], quakes: [55, 450], winds: [155, 410, 535] },
   { zones: [0, 1, 2, 1], cuts: [150, 305, 460], spacing: 28, sprints: [173], quakes: [440], winds: [88, 374, 517] },
-  { zones: [1, 0, 2, 1], cuts: [180, 395, 600], spacing: 27, sprints: [185, 573], quakes: [45, 425], winds: [88, 417, 554, 761] },
-  { zones: [2, 1, 0, 2], cuts: [185, 386, 590], spacing: 26, sprints: [213, 569], quakes: [55, 435], winds: [73, 164, 413, 531, 752] },
+  { zones: [1, 0, 2, 1], cuts: [180, 395, 600], spacing: 27, sprints: [185, 573], quakes: [40, 425], winds: [88, 417, 554, 761] },
+  { zones: [2, 1, 0, 2], cuts: [185, 386, 590], spacing: 26, sprints: [213, 580], quakes: [55, 435], winds: [73, 164, 413, 531, 752] },
   { zones: [0, 1, 2, 0, 1], cuts: [185, 385, 610, 810], spacing: 25, sprints: [211, 637], quakes: [55, 490], winds: [72, 161, 409, 561, 840, 945] },
-  { zones: [1, 2, 0, 1, 2, 0], cuts: [156, 325, 496, 665, 825], spacing: 24, sprints: [174, 502], quakes: [35, 770], winds: [71, 138, 351, 443, 691, 788, 862, 964] }
+  { zones: [1, 2, 0, 1, 2, 0], cuts: [156, 325, 496, 665, 825], spacing: 24, sprints: [174, 502], quakes: [30, 770], winds: [71, 138, 351, 443, 691, 788, 862, 964] }
 ];
 function mix() {
   return mixed[courseNumber() - 7];
@@ -807,7 +807,7 @@ function resetLoot() {
   const crownAt = level === endlessLevel ? 190 : level === 1 ? 118 : Math.round(lengths[level - 1] * 0.63);
   const magnetAt = level === endlessLevel ? 375 : level >= 7 ? Math.round(lengths[level - 1] * 0.22) : level % 2 ? 135 : 204;
   loot.forEach((p, i) => {
-    p.at = p.power === "super" ? powerPosition(crownAt, true)
+    p.at = p.power === "super" ? (hasPractice() ? Infinity : powerPosition(crownAt, true))
       : p.power ? powerPosition(magnetAt, false) : startAt + firstCoinAt + (i - 1) * coinSpacing;
     while (!p.power && !safePickup(p.at, 2.8)) p.at += coinsPerBatch * coinSpacing;
     p.lane = p.power ? 0 : coinLane(p.at);
@@ -1133,7 +1133,8 @@ function speed() {
     (level === track.at(-1) || (track !== basicTracks[0] && level === thirdStage));
   const pace = level === endlessLevel ? Math.min(1.42, 0.92 + distance / 2500) :
     fasterStage ? stagePace(thirdStage) * 1.12 : stagePace(level);
-  return pace * (cruise(distance) + (slip ? 4 : 0)) * (sprintTime > 0 ? 1.55 : 1);
+  const modeSpeed = track === advancedLevels && level !== endlessLevel ? 1.2 : 1;
+  return modeSpeed * pace * (cruise(distance) + (slip ? 4 : 0)) * (sprintTime > 0 ? 1.55 : 1);
 }
 let horizon = 0;
 const recent = [];
@@ -1330,12 +1331,10 @@ actionGuide.className = "run-action-guide";
 actionGuide.hidden = true;
 actionGuide.setAttribute("role", "status");
 root.appendChild(actionGuide);
-let guideTarget = null;
-let guideUntil = 0;
+let guidedGate = null;
 
 function clearActionGuide() {
-  if (guideTarget) guideTarget.classList.remove("guide-control");
-  guideTarget = null;
+  guidedGate = null;
   actionGuide.hidden = true;
 }
 
@@ -1345,22 +1344,26 @@ const trainingPassed = new Set();
 
 const hasPractice = () => level <= 2 || level === 4 || level === 7;
 
+function isSafeDodgeLane(gate, lane = swipeLane) {
+  return obstacleControls[gate.kind] === "stick" &&
+    (gate.kind === 9 ? lane !== 0 : lane === -gate.side);
+}
+
 function updateActionGuide() {
   if (!hasPractice()) return;
-  if (guideTarget && distance > guideUntil) clearActionGuide();
-  if (guideTarget) return;
+  if (guidedGate && (distance > guidedGate.at + 2 || isSafeDodgeLane(guidedGate))) clearActionGuide();
+  if (guidedGate) return;
   const pace = speed();
   const next = trainingWait || gates.find(gate => {
     const id = obstacleControls[gate.kind];
     const ahead = gate.at - distance;
     const lookAhead = level === 1 ? 8 : pace * (id === "stick" ? 0.72 : 0.42);
-    return id && !taughtObstacles.has(gate.at) && ahead > 0 && ahead <= lookAhead;
+    return id && !taughtObstacles.has(gate.at) && !isSafeDodgeLane(gate) && ahead > 0 && ahead <= lookAhead;
   });
   if (!next) return;
   const id = obstacleControls[next.kind];
-  taughtObstacles.add(next.at);
-  guideTarget = document.getElementById(id);
-  guideUntil = next.at + 2;
+  if (id !== "stick") taughtObstacles.add(next.at);
+  guidedGate = next;
   const dodgeDirection = id === "stick" ? (next.side > 0 ? "left" : "right") : null;
   actionGuide.dataset.direction = dodgeDirection || id;
   const hazard = {1:"夹子", 5:"搅蛋器", 7:"水柱", 9:"小黄鸭", 11:"漩涡"}[next.kind];
@@ -1375,7 +1378,7 @@ function upcomingPractice() {
     const id = obstacleControls[gate.kind];
     const ahead = gate.at - distance;
     const stopAhead = level === 1 ? 3.4 : speed() * (id === "stick" ? 0.55 : 0.4);
-    return id && ahead > 0 && ahead <= stopAhead && !trainingPassed.has(gate.at);
+    return id && ahead > 0 && ahead <= stopAhead && !trainingPassed.has(gate.at) && !isSafeDodgeLane(gate);
   });
 }
 function step(dt) {
@@ -1485,18 +1488,12 @@ function beginSwipe(id, x, y, target) {
   swipe = {id, x, y, used:false};
 }
 function changeLane(direction) {
-  if (trainingWait) {
-    if (obstacleControls[trainingWait.kind] !== "stick" || direction === trainingWait.side) return;
-    const nextLane = clamp(swipeLane + direction, -1, 1);
-    swipeLane = nextLane;
-    if (nextLane !== -trainingWait.side) {
-      return;
-    }
-    trainingPassed.add(trainingWait.at);
-    trainingWait = null;
-    return;
-  }
+  if (trainingWait && obstacleControls[trainingWait.kind] !== "stick") return;
   swipeLane = clamp(swipeLane + direction, -1, 1);
+  if (trainingWait && isSafeDodgeLane(trainingWait)) {
+    trainingWait = null;
+    clearActionGuide();
+  }
 }
 function moveSwipe(id, x, y) {
   if (!swipe || id !== swipe.id || swipe.used || mode !== "play") return;
